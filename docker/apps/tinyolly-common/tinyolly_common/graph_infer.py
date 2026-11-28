@@ -66,7 +66,10 @@ def _external_name(span: Dict[str, Any]) -> Optional[str]:
         return None
     short = rpc.rsplit(".", 1)[-1] if rpc else None
     if short == "Service":                              # `flagd.evaluation.v1.Service` names nothing: host, else the package
-        short = _host(span) or rpc.split(".", 1)[0]
+        short = _host(span)
+        if short and _is_ip(short):
+            short = ip_name(short)                      # an unresolved IP is no better than the package
+        short = short or rpc.split(".", 1)[0]
     name = _attr(span, ["peer.service"]) or short or _host(span)
     if name and _is_ip(str(name)):
         name = ip_name(str(name))                       # reverse DNS (resolve_ips), else no identity: skip it

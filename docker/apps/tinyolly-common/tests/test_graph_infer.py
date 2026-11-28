@@ -196,3 +196,5 @@ def test_generic_grpc_service_name_uses_the_host_or_package():
     host = {"key": "server.address", "value": {"stringValue": "flags-host"}}
     assert _external_name({"name": "x", "attributes": [rpc, host]}) == "flags-host"
     assert _external_name({"name": "x", "attributes": [rpc]}) == "flagd"
+    ip = {"key": "server.address", "value": {"stringValue": "10.9.8.7"}}
+    assert _external_name({"name": "x", "attributes": [rpc, ip]}) == "flagd"

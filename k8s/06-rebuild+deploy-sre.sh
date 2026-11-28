@@ -4,10 +4,10 @@
 #   ./06-rebuild+deploy-sre.sh           agent only
 #   ./06-rebuild+deploy-sre.sh --demo [--realistic]   agent + demo shift (flags via the flagd-ui API; needs k8s-otel-demo).
 #                                        Default timing quick (~2 min per scenario); --realistic: the demo's own fault strengths and timing
+#                                        DEMO=0 waits for POST /demo/start; DEMO_SCRIPT=payment-degraded,quiet,... for a rehearsed run
 #   SRE_LLM_URL / SRE_MODEL / SRE_PRESET override the model defaults in tinyolly-sre.yaml (pass them on every run).
 #   ./06-rebuild+deploy-sre.sh --agents  also deploy the optional AI-agents add-on (needs the agentgateway-demo repo next to
 #                                        this one, or AGW_DEMO_DIR; combines with --demo; see its tinyolly/README.md)
-#                                        DEMO=0 waits for POST /demo/start; DEMO_SCRIPT=payment-degraded,quiet,... for a rehearsed run
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib" && pwd)/kubectx.sh" && require_kind_context || { return 1 2>/dev/null || exit 1; }
 set -euo pipefail
 DEMO_ON=""; QUICK=1; BUILD=""; AGENTS=""

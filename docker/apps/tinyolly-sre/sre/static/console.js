@@ -244,7 +244,7 @@ async function loadTrace(id) {
   try {
     const res = await fetch(`api/investigations/${id}/transcript`);
     const entries = res.ok ? (await res.json()).entries : [];
-    if (!entries.length) t.box.replaceChildren(el('p', 'sub', 'Nothing recorded yet.'));
+    if (!entries.length) { if (!t.last) t.box.replaceChildren(el('p', 'sub', 'Nothing recorded yet.')); }   // a failed fetch keeps what is shown
     else {
       if (!t.last) t.box.replaceChildren();
       let run = t.run;

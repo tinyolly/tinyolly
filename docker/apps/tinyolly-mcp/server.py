@@ -899,7 +899,7 @@ def chart_metric(name: str, service: str | None = None, minutes: float = 15, max
 def chart_service_map(service: str | None = None, depth: int = 1, save_to: str | None = None):
     """Diagram (PNG image). With no service: the WHOLE service map (layers of callers -> callees, unconnected
     services in a strip below). With a service: just its dependencies: callers on the left, callees on the right, nodes
-    coloured by health (blue ok, amber some errors, red >5% errors), edges labelled with p95 latency and request
+    coloured by type and outlined by health (yellow some errors, red >5% errors), edges labelled with p95 latency and request
     rate. depth=2 adds callers/callees of those. Use list_services for names.
     save_to: optional file path (e.g. ~/Desktop/map.png) to also save the PNG so the user can open it full size."""
     graph = _api("/api/service-map", limit=2000) or {}

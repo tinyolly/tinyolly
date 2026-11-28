@@ -122,7 +122,7 @@ async function loadTemplates() {
  * Handle keydown events in the editor for tab support
  */
 function handleEditorKeydown(e) {
-    if (e.key === 'Tab') {
+    if (e.key === 'Tab' && !this.readOnly) {
         e.preventDefault();
         const start = this.selectionStart;
         const end = this.selectionEnd;
@@ -292,7 +292,12 @@ export async function loadCollectorConfig() {
  */
 export function toggleConfigDefaults(show) {
     const editor = document.getElementById('collector-config-editor');
-    if (!editor || (show && !effectiveConfig)) return;
+    if (!editor) return;
+    if (show && !effectiveConfig) {         // nothing reported: leave the box unchecked
+        const toggle = document.getElementById('collector-show-defaults');
+        if (toggle) toggle.checked = false;
+        return;
+    }
     if (show) {
         writtenDraft = editor.value;
         editor.value = effectiveConfig;

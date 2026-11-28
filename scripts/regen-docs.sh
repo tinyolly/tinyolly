@@ -43,7 +43,8 @@ if [ -n "$BOTS" ]; then
   $K scale -n agent-demo deploy/agentgateway-metrics --replicas=0 >/dev/null
   say "waiting for them to leave the service map"
   for i in $(seq 1 60); do
-    curl -s -m 30 http://localhost:5005/api/service-map | grep -qE 'giftbot|budgetbot|dealbot|agentgateway-proxy' || break
+    # a failed request is not "gone"
+    if MAP=$(curl -sf -m 30 http://localhost:5005/api/service-map) && ! grep -qE 'giftbot|budgetbot|dealbot|agentgateway-proxy' <<<"$MAP"; then break; fi
     [ "$i" -lt 60 ] || { echo "bots still on the map after 10 minutes" >&2; exit 1; }
     sleep 10
   done
