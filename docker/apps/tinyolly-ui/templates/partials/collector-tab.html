@@ -61,6 +61,12 @@
             </div>
         </div>
 
+        <div style="display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 12px;">
+            <span id="collector-config-source"></span>
+            <label><input type="checkbox" id="collector-show-defaults"
+                    onchange="toggleConfigDefaults(this.checked)"> Show all defaults (read-only)</label>
+        </div>
+
         <!-- Validation errors moved to top of editor section -->
         <div class="config-validation" id="config-validation"></div>
 

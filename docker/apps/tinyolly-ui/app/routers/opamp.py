@@ -90,7 +90,11 @@ async def opamp_get_config(
     instance_id: Optional[str] = Query(default=None, pattern=INSTANCE_ID_PATTERN, description="Specific agent instance ID")
 ):
     """
-    Get the current effective configuration of the OTel Collector.
+    Get the configuration of the OTel Collector.
+
+    `config` is the configuration as written: the base file, with the applied remote config merged on top.
+    `effective_config` is what the collector reports, with every default filled in. `source` says what `config`
+    holds: "base", "base+applied", or "effective" when the written one cannot be reconstructed.
 
     If no agents are connected, returns the last known configuration.
     Optionally specify instance_id to get config from a specific collector.
@@ -107,7 +111,13 @@ async def opamp_get_config(
                 if response.status == 200:
                     data = await response.json()
                     if isinstance(data, dict) and isinstance(data.get("config"), str):
-                        data["config"] = drop_conflicting_defaults(data["config"])
+                        effective = drop_conflicting_defaults(data["config"])
+                        data["config"] = effective
+                        if "applied_config_hash" in data:      # an agent answered (not the no-agents default)
+                            written, source = written_config(data.pop("applied_config_hash"),
+                                                             data.pop("applied_config", ""))
+                            data.update(config=written or effective, effective_config=effective,
+                                        source=source if written else "effective")
                     return data
                 else:
                     raise HTTPException(
@@ -153,6 +163,28 @@ def _prune_empty(o):
     if isinstance(o, list):
         return [_prune_empty(x) for x in o]
     return o
+
+
+def _merge(base, over):
+    """Merge like the collector merges its config files: maps recursively, everything else replaced."""
+    if isinstance(base, dict) and isinstance(over, dict):
+        return {**base, **{k: _merge(base[k], v) if k in base else v for k, v in over.items()}}
+    return base if over is None else over
+
+
+def written_config(applied_hash: str, applied: str) -> tuple[Optional[str], str]:
+    """What was written for the collector, without its defaults: (text, source), or (None, ...) if unknown."""
+    path = os.getenv("OTELCOL_DEFAULT_CONFIG", settings.otelcol_default_config)
+    if not path or (applied_hash and not applied):
+        return None, "effective"
+    try:
+        base = Path(path).read_text()
+        if not applied_hash:
+            return base, "base"
+        merged = _merge(yaml.safe_load(base), yaml.safe_load(applied))
+    except (OSError, yaml.YAMLError):
+        return None, "effective"
+    return yaml.safe_dump(merged, sort_keys=False, default_flow_style=False), "base+applied"
 
 
 def drop_conflicting_defaults(config_text: str) -> str:

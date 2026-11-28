@@ -74,6 +74,7 @@ type OpAMPServer struct {
 
 	configMu       sync.RWMutex
 	pendingConfigs map[string]*remoteConfig // instanceID -> config from a targeted POST
+	sentBodies     map[string]string        // hash -> body of every POSTed config, so /config can say what was applied
 	fleetConfig    *remoteConfig            // config from a fleet-wide POST; offered to every agent, incl. new/reconnecting ones
 	currentConfig  string                   // what GET /config shows when no agent is connected
 
@@ -266,6 +267,24 @@ func (s *OpAMPServer) configFor(instanceID string) *remoteConfig {
 	return s.fleetConfig
 }
 
+func (s *OpAMPServer) rememberConfig(cfg *remoteConfig) {
+	s.configMu.Lock()
+	defer s.configMu.Unlock()
+	if s.sentBodies == nil {
+		s.sentBodies = make(map[string]string)
+	}
+	s.sentBodies[cfg.hash] = cfg.body
+}
+
+// appliedFields describes the remote config an agent runs: its hash ("" = none, only its own file) and its body
+// ("" when this server no longer has it, e.g. after a restart).
+func (s *OpAMPServer) appliedFields(out map[string]interface{}, agent *AgentState) {
+	s.configMu.RLock()
+	defer s.configMu.RUnlock()
+	out["applied_config_hash"] = agent.AppliedConfigHash
+	out["applied_config"] = s.sentBodies[agent.AppliedConfigHash]
+}
+
 // onConnectionClose handles disconnections
 func (s *OpAMPServer) onConnectionClose(conn types.Connection) {
 	s.agentsMu.Lock()
@@ -355,6 +374,7 @@ func (s *OpAMPServer) handleGetConfig(w http.ResponseWriter, r *http.Request) {
 				"config_status": agent.ConfigStatus,
 				"config_error":  agent.ConfigError,
 			}
+			s.appliedFields(out, agent)
 		}
 	} else {
 		for _, agent := range s.agents { // first connected agent
@@ -367,6 +387,7 @@ func (s *OpAMPServer) handleGetConfig(w http.ResponseWriter, r *http.Request) {
 					"config_status": agent.ConfigStatus,
 					"config_error":  agent.ConfigError,
 				}
+				s.appliedFields(out, agent)
 				break
 			}
 		}
@@ -408,6 +429,7 @@ func (s *OpAMPServer) handleUpdateConfig(w http.ResponseWriter, r *http.Request)
 	}
 
 	cfg := newRemoteConfig(req.Config)
+	s.rememberConfig(cfg)
 	affectedIDs := []string{} // empty slice, not nil, so JSON marshals to [] not null
 
 	s.agentsMu.Lock()

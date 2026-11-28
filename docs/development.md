@@ -63,6 +63,7 @@ The deploy script pulls images from Docker Hub (`tinyolly/*`). To run your own c
 | Build and deploy the agent on kind | `k8s/06-rebuild+deploy-sre.sh --build [--demo]` |\
 | Log in to Docker Hub | `build/dockerhub/01-login.sh` |\
 | Build / push core (python-base, otlp-receiver, ui, mcp, opamp-server, otel-supervisor) | `build/dockerhub/02-build-core.sh <version>` then `03-push-core.sh <version>` |\
+| Build / push the agents add-on images (needs the agentgateway-demo repo) | `build/dockerhub/02-build-agents.sh <version>` then `03-push-agents.sh <version>` |
 | Build / push only the UI (quick iteration) | `02-build-ui.sh <version>` then `03-push-ui.sh <version>` |\
 | Build / push the agent (`tinyolly/sre`) | `02-build-sre.sh <version>` then `03-push-sre.sh <version>` |\
 | Build / push everything | `02-build-all.sh <version>` then `03-push-all.sh <version>` |\

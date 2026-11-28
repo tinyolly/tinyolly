@@ -7,6 +7,22 @@ let availableTemplates = [];
 // currentConfig holds the ACTUAL running config from the collector (via OpAMP)
 // This is used for diff comparison - NOT the editor content
 let currentConfig = '';
+let effectiveConfig = '';   // the collector's report, every default filled in
+let writtenDraft = null;    // editor content while the defaults view is shown
+const SOURCE_NOTES = {
+    'base': 'Base config file, as written.',
+    'base+applied': 'Base config with your applied changes merged in.',
+    'effective': 'Written config unknown: showing the collector report, including defaults.'
+};
+
+/** Leave the read-only defaults view before anything reads or replaces the editor. */
+function leaveDefaultsView() {
+    const toggle = document.getElementById('collector-show-defaults');
+    if (toggle && toggle.checked) {
+        toggle.checked = false;
+        toggleConfigDefaults(false);
+    }
+}
 // Flag to track if we've fetched the running config
 let runningConfigLoaded = false;
 
@@ -230,8 +246,15 @@ export async function loadCollectorConfig() {
 
         if (data.config) {
             editor.value = data.config;
+            editor.readOnly = false;
             updateLineNumbers();
             currentConfig = data.config;
+            effectiveConfig = data.effective_config || '';
+            writtenDraft = null;
+            const toggle = document.getElementById('collector-show-defaults');
+            if (toggle) toggle.checked = false;
+            const note = document.getElementById('collector-config-source');
+            if (note) note.textContent = SOURCE_NOTES[data.source] || '';
             setConfigStatus('success', 'Loaded');
             setTimeout(() => setConfigStatus(''), 2000);
         } else if (data.status === 'no_agents_connected') {
@@ -262,6 +285,23 @@ export async function loadCollectorConfig() {
             setConfigStatus('error', 'Failed to load');
         }
     }
+}
+
+/**
+ * Swap the editor between the written config and the collector's report with every default (read-only).
+ */
+export function toggleConfigDefaults(show) {
+    const editor = document.getElementById('collector-config-editor');
+    if (!editor || (show && !effectiveConfig)) return;
+    if (show) {
+        writtenDraft = editor.value;
+        editor.value = effectiveConfig;
+    } else if (writtenDraft !== null) {
+        editor.value = writtenDraft;
+        writtenDraft = null;
+    }
+    editor.readOnly = show;
+    updateLineNumbers();
 }
 
 /**
@@ -438,6 +478,7 @@ function formatValidationErrors(errors) {
  * Show config diff modal
  */
 export async function showConfigDiff() {
+    leaveDefaultsView();
     const editor = document.getElementById('collector-config-editor');
     if (!editor) return;
 
@@ -644,6 +685,7 @@ async function applyCollectorConfigDirect(config) {
  * Apply the current config via OpAMP (public function - shows diff first)
  */
 export async function applyCollectorConfig() {
+    leaveDefaultsView();
     const editor = document.getElementById('collector-config-editor');
     if (!editor) return;
 
@@ -793,6 +835,7 @@ export async function validateConfig() {
  * currentConfig always represents the actual running config from the collector
  */
 export async function loadTemplate(templateId) {
+    leaveDefaultsView();
     const editor = document.getElementById('collector-config-editor');
     if (!editor) return;
 
@@ -833,6 +876,7 @@ window.closeConfigDiff = closeConfigDiff;
 window.confirmApplyConfig = confirmApplyConfig;
 window.loadTemplate = loadTemplate;
 window.copyCurrentConfig = copyCurrentConfig;
+window.toggleConfigDefaults = toggleConfigDefaults;
 
 /**
  * Update line numbers based on editor content
