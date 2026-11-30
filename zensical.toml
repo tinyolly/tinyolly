@@ -26,6 +26,7 @@ nav = [
     { "MCP Server" = "mcp-deploy.md" },
     { "REST API & Examples" = "api.md" },
     { "PromQL & Dashboards" = "promql.md" },
+    { "Build a Dashboard" = "dashboards.md" },
   ]},
   { "Advanced" = [
     { "Architecture" = "technical.md" },

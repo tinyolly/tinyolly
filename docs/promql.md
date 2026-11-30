@@ -27,6 +27,8 @@ With the box empty (or from **Examples**), a list of sample queries opens. Arrow
 
 The **Dashboards** tab draws Grafana dashboard JSON with TinyOlly's own grid and charts. Three are built in. To add your own, choose **Import JSON** and pick a file (1 MB at most), for example the one shipped in the agentgateway Helm chart.
 
+To create one, see [Build a dashboard](dashboards.md): there is no editor, an AI assistant writes the JSON.
+
 ### Built in
 
 These are the files in the repository's `dashboards/` folder. They are always listed and cannot be deleted.
