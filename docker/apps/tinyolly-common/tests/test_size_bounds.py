@@ -168,12 +168,13 @@ async def test_metrics_over_their_share_are_trimmed_oldest_first(tmp_path):
 async def test_one_trim_step_removes_the_same_fraction_of_a_large_table(tmp_path):
     s = StorageSQLite(db_path=str(tmp_path / "t.db"), ttl=3600)
     await s._ensure_initialized()
-    conn = await s._connect()
-    try:
-        await conn.execute("BEGIN")
-        await conn.execute("CREATE TABLE big(ts REAL)")
-        await conn.executemany("INSERT INTO big VALUES (?)", [(i,) for i in range(40000)])
-        await conn.commit()
-        assert await s._trim_table_oldest(conn, "big", "ts") == 2000
-    finally:
-        await conn.close()
+    async with s._write_lock:  # the background cleanup is running
+        conn = await s._connect()
+        try:
+            await conn.execute("BEGIN")
+            await conn.execute("CREATE TABLE big(ts REAL)")
+            await conn.executemany("INSERT INTO big VALUES (?)", [(i,) for i in range(40000)])
+            await conn.commit()
+            assert await s._trim_table_oldest(conn, "big", "ts") == 2000
+        finally:
+            await conn.close()

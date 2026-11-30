@@ -68,6 +68,34 @@ export function queryStep(rangeSeconds) {
     return Math.max(Math.ceil(rangeSeconds / 250), 5);
 }
 
+const peak = s => s.points.reduce((top, [, v]) => (v > top ? v : top), -Infinity);  // NaN never wins
+
+/**
+ * The series with the highest peaks, highest first, each with a colour slot. A series that was drawn last time
+ * (`previous`, from the returned `slots`) keeps its colour; newcomers take the free ones.
+ */
+export function rankSeries(series, previous = new Map(), limit = MAX_DRAWN_SERIES) {
+    const seen = new Map();
+    const ranked = series.map(s => ({ ...s, score: peak(s) }))
+        .sort((a, b) => (a.score === b.score ? 0 : b.score - a.score) || a.name.localeCompare(b.name))
+        .slice(0, limit)
+        .map(({ score, ...s }) => {
+            const copy = (seen.get(s.name) || 0) + 1;
+            seen.set(s.name, copy);
+            return { ...s, key: JSON.stringify([s.name, copy]) };
+        });
+    const slots = new Map(ranked.filter(s => previous.has(s.key)).map(s => [s.key, previous.get(s.key)]));
+    const used = new Set(slots.values());
+    let free = 0;
+    for (const s of ranked) {
+        if (slots.has(s.key)) continue;
+        while (used.has(free)) free++;
+        slots.set(s.key, free);
+        used.add(free);
+    }
+    return { shown: ranked.map(({ key, ...s }) => ({ ...s, slot: slots.get(key) })), slots };
+}
+
 function svg(tag, attributes = {}, text) {
     const node = document.createElementNS(SVG, tag);
     for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
@@ -86,7 +114,7 @@ const clock = t => new Date(t * 1000).toLocaleTimeString([], { hour12: false });
 const color = i => `var(--series-${i + 1})`;
 
 /** series: [{metric or name, points: [[unixSeconds, number]]}] */
-export function renderChart(container, { series, start, end, step, format = formatValue, height = HEIGHT }) {
+export function renderChart(container, { series, start, end, step, format = formatValue, height = HEIGHT, note }) {
     const named = s => s.name ?? seriesName(s.metric);
     const shown = series.slice(0, MAX_DRAWN_SERIES);
     const finite = shown.flatMap(s => s.points.map(p => p[1]).filter(Number.isFinite));
@@ -115,13 +143,14 @@ export function renderChart(container, { series, start, end, step, format = form
         const anchor = i === 0 ? 'start' : i === columns ? 'end' : 'middle';
         chart.append(svg('text', { class: 'ts-axis', x: x(t), y: height - 6, 'text-anchor': anchor }, clock(t)));
     }
+    const slot = i => shown[i].slot ?? i;
     shown.forEach((s, i) => {
         for (const run of segments(s.points, step)) {
             if (run.length === 1) {  // a lone sample would be an invisible line
-                chart.append(svg('circle', { cx: x(run[0][0]), cy: y(run[0][1]), r: 3, style: `fill: ${color(i)}` }));
+                chart.append(svg('circle', { cx: x(run[0][0]), cy: y(run[0][1]), r: 3, style: `fill: ${color(slot(i))}` }));
             } else {
                 const path = run.map((p, j) => `${j ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
-                chart.append(svg('path', { class: 'ts-line', d: path, style: `stroke: ${color(i)}` }));
+                chart.append(svg('path', { class: 'ts-line', d: path, style: `stroke: ${color(slot(i))}` }));
             }
         }
     });
@@ -140,7 +169,7 @@ export function renderChart(container, { series, start, end, step, format = form
         cursor.setAttribute('visibility', 'visible');
         tooltip.replaceChildren(div('ts-tooltip-time', clock(t)));
         shown.forEach((s, i) => {
-            if (byTime[i].has(t)) tooltip.append(legendRow(i, `${format(byTime[i].get(t))}  ${named(s)}`));
+            if (byTime[i].has(t)) tooltip.append(legendRow(slot(i), `${format(byTime[i].get(t))}  ${named(s)}`));
         });
         tooltip.hidden = false;
         tooltip.style.left = at > width / 2 ? '' : `${at + 12}px`;
@@ -154,11 +183,11 @@ export function renderChart(container, { series, start, end, step, format = form
     const plot = div('ts-plot');
     plot.append(chart, tooltip);
     const legend = div('ts-legend');
-    shown.forEach((s, i) => legend.append(legendRow(i, named(s))));
+    shown.forEach((s, i) => legend.append(legendRow(slot(i), named(s))));
     container.append(plot, legend);
-    if (series.length > shown.length) {
-        container.append(div('ts-note', `Showing the first ${shown.length} of ${series.length} series.`));
-    }
+    const caption = note ?? (series.length > shown.length
+        ? `Showing the first ${shown.length} of ${series.length} series.` : '');
+    if (caption) container.append(div('ts-note', caption));
 }
 
 function legendRow(index, text) {

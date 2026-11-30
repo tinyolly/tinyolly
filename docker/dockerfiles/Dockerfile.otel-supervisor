@@ -2,7 +2,7 @@
 # This image combines the OpAMP Supervisor with the Collector for remote configuration management
 
 # Keep in sync with /versions.env. Collector and supervisor MUST be the same release.
-ARG OTELCOL_VERSION=0.165.0
+ARG OTELCOL_VERSION=0.166.0
 
 FROM ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:${OTELCOL_VERSION} AS collector
 

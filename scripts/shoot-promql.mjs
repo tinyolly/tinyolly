@@ -41,12 +41,15 @@ try {
 
     await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 900, deviceScaleFactor: 2, mobile: false });
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-    const stored = dashboard ? `localStorage.setItem('tinyolly-dash-current', '"${dashboard}"');` : '';
-    await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('tinyolly-theme','light');${stored}` });
+    await send('Page.enable');
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: "localStorage.setItem('tinyolly-theme','light')" });
     await send('Page.navigate', { url: `${ui}/?tab=${dashboard ? 'dashboards' : 'metrics'}` });
     await sleep(4000);
     if (!dashboard) await value(`document.querySelector('.explore').open = true`);
     if (dashboard) {
+        await value(`(() => { const s = document.getElementById('dash-select'); s.value = '${dashboard}'; s.dispatchEvent(new Event('change')); })()`);
+        await sleep(3000);
+        if (await value(`document.getElementById('dash-select').value`) !== dashboard) throw new Error(`${dashboard} is not listed`);
         if (mode === 'collector') {
             await value(`(() => { const r = document.getElementById('dash-range'); r.value = '300'; r.dispatchEvent(new Event('change')); })()`);
         }

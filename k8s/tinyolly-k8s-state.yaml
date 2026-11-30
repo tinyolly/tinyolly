@@ -71,7 +71,7 @@ spec:
       serviceAccountName: tinyolly-k8s-state
       containers:
       - name: otel-collector
-        image: otel/opentelemetry-collector-contrib:0.165.0   # keep in step with OTELCOL_VERSION in versions.env
+        image: otel/opentelemetry-collector-contrib:0.166.0   # keep in step with OTELCOL_VERSION in versions.env
         args: [--config=/etc/otelcol/config.yaml]
         resources:
           requests: {memory: "64Mi", cpu: "20m"}

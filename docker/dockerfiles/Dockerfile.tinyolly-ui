@@ -4,7 +4,7 @@ FROM tinyolly/python-base:latest
 ARG APP_DIR=tinyolly-ui
 # OTel Collector version for config validation
 # Validator binary only (not the running collector). Keep in sync with OTELCOL_VERSION in /versions.env.
-ARG OTELCOL_VERSION=0.165.0
+ARG OTELCOL_VERSION=0.166.0
 
 WORKDIR /app
 

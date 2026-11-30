@@ -31,7 +31,7 @@ The **Dashboards** tab draws Grafana dashboard JSON with TinyOlly's own grid and
 
 These are the files in the repository's `dashboards/` folder. They are always listed and cannot be deleted.
 
-- **TinyOlly RED** (`tinyolly-red.json`): requests, errors and duration per service, from the span metrics TinyOlly's collector derives from traces. Server and consumer spans only. Each panel draws the first 8 services by name; pick services in the variable to see others.
+- **TinyOlly RED** (`tinyolly-red.json`): requests, errors and duration per service, from the span metrics TinyOlly's collector derives from traces. Server and consumer spans only. Each panel draws the 8 services with the highest peaks; pick services in the variable to see others.
 - **OTel Collector** (`otel-collector.json`): what TinyOlly's collector accepts, sends, refuses and queues, plus its CPU, memory and uptime. It reads the collector's own `otelcol_*` metrics, which the default collector config sends every 10 seconds.
 
 [![The built-in OTel Collector dashboard](images/ui-promql-collector.png)](images/full/ui-promql-collector.png)
@@ -42,7 +42,7 @@ These are the files in the repository's `dashboards/` folder. They are always li
 |---|---|
 | Panels | `timeseries`, laid out by `gridPos`, and `row` (collapsible) |
 | Units | `reqps`, `tps`, `bytes`, `s`, `ms`, `currencyUSD`, none; others show as plain numbers |
-| Legends | `{{label}}` templates; up to 8 series are drawn per panel |
+| Legends | `{{label}}` templates; each panel draws the 8 series with the highest peaks |
 | Variables | `query` variables using `label_values(...)` or `query_result(...)` with a regex, multi-value and All; `datasource` is ignored |
 | Macros | `$name`, `$__rate_interval`, `$__interval`, `$__range` |
 | Time | range picker and refresh interval |

@@ -35,7 +35,7 @@ and `logs`, and extra pipelines with suffixes (`traces/sampled`). Keep that conv
 Remote config is delivered at the agent's next OpAMP check-in, so a new preset can take ~10-30 s to become active
 (watch *effective config* on the Collector tab).
 
-## Stability notes (collector-contrib 0.165.0)
+## Stability notes (collector-contrib 0.166.0)
 
 Alpha: `filter`, `redaction` (logs/metrics), `logdedup`, `deltatocumulative`, `count`/`signaltometrics`/`routing`/`failover` connectors,
 `probabilistic_sampler` (logs). Beta: `tail_sampling`, `transform`, `memory_limiter`, `resourcedetection`, `groupbyattrs`,

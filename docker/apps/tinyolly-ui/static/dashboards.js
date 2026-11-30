@@ -2,7 +2,7 @@
  * Imported dashboards: time series panels on a 24-column grid, variables, time range and refresh.
  * The dashboard JSON is untrusted: every string from it is written with textContent.
  */
-import { queryStep, renderChart, toPoints } from './timeseries.js';
+import { queryStep, rankSeries, renderChart, toPoints } from './timeseries.js';
 import { formatUnit, knownUnit } from './units.js';
 
 const ALL = '$__all';
@@ -16,6 +16,7 @@ let loading = null;      // the request in flight, so a newer one can replace it
 let timer = null;
 let ready = false;
 const collapsed = new Set();
+const colours = new Map();  // panel id -> colour slots of the series it drew last
 
 const byId = id => document.getElementById(id);
 
@@ -81,6 +82,7 @@ async function open(id) {
     selections = recall(`${id}-variables`, {});
     variables = [];
     results = {};
+    colours.clear();
     collapsed.clear();
     model.sections.forEach((s, i) => { if (s.collapsed) collapsed.add(i); });
     byId('dash-export').href = `${API}/${id}/export`;
@@ -225,8 +227,14 @@ function fill(panel, body) {
     if (data.series.length) {
         const chart = element('div');
         body.append(chart);
+        // The highest peaks, not the first names: a failing series must not hide behind the alphabet.
+        const { shown, slots } = rankSeries(
+            data.series.map(s => ({ name: s.name, points: toPoints(s.values) })), colours.get(panel.id));
+        colours.set(panel.id, slots);
         renderChart(chart, {
-            series: data.series.map(s => ({ name: s.name, points: toPoints(s.values) })),
+            series: shown,
+            note: data.series.length > shown.length
+                ? `Showing the ${shown.length} highest of ${data.series.length} series, by peak.` : '',
             start: data.start, end: data.end, step: data.step,
             format: value => formatUnit(value, panel.unit),
             height: Math.max(body.clientHeight - 64, 110),

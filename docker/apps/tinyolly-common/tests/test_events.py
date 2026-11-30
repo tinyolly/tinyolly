@@ -42,11 +42,14 @@ async def test_clear_all_removes_events(storage):
 @pytest.mark.asyncio
 async def test_expired_events_are_cleaned_up(storage):
     await storage.add_event("old")
-    conn = await storage._connect()
-    try:
-        await conn.execute("UPDATE events SET expires_at = 0")
-        await conn.commit()
-    finally:
-        await conn.close()
+    # The background cleanup is already running: write under the same lock as every other writer, or SQLite can
+    # refuse at once ("database is locked") without waiting for the busy timeout.
+    async with storage._write_lock:
+        conn = await storage._connect()
+        try:
+            await conn.execute("UPDATE events SET expires_at = 0")
+            await conn.commit()
+        finally:
+            await conn.close()
     await storage._cleanup_expired_and_trim()
     assert await storage.get_events() == []
