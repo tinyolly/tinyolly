@@ -10,7 +10,13 @@ You break the demo shop. The AI SRE agent from step 3 finds the problem.
 You need the shop port-forward from step 2:
 
 ```bash
-kubectl port-forward svc/frontend-proxy 8080:8080
+kubectl port-forward svc/frontend-proxy 8080:8080 >/tmp/pf-shop.log 2>&1 &
+```
+
+When you are done, stop the port-forward:
+
+```bash
+pkill -f "port-forward svc/frontend-proxy"
 ```
 
 You also need the agent console at [http://localhost:7173](http://localhost:7173).

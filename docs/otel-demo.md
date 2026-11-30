@@ -10,10 +10,16 @@ This page adds the OpenTelemetry Demo (Astronomy Shop). It is a web shop of many
 ```bash
 ./k8s-otel-demo/01-deploy-otel-demo-helm.sh
 kubectl get pods
-kubectl port-forward svc/frontend-proxy 8080:8080
+kubectl port-forward svc/frontend-proxy 8080:8080 >/tmp/pf-shop.log 2>&1 &
 ```
 
-The first run pulls images for a few minutes. Keep the port-forward running. The shop is at [http://localhost:8080](http://localhost:8080).
+When you are done, stop the port-forward:
+
+```bash
+pkill -f "port-forward svc/frontend-proxy"
+```
+
+The first run pulls images for a few minutes. The shop is at [http://localhost:8080](http://localhost:8080).
 
 ## What you should see
 

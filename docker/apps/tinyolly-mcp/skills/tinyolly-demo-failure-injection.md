@@ -5,7 +5,7 @@ description: Use when the user runs the OpenTelemetry Demo (Astronomy Shop) with
 
 # Inject a failure and investigate it
 
-Needs the OTel demo on kind (`k8s-otel-demo/01-deploy-otel-demo-helm.sh`) with TinyOlly running. Flags are set by the user in the demo's panel: run `kubectl port-forward svc/frontend-proxy 8080:8080`, then open http://localhost:8080/feature.
+Needs the OTel demo on kind (`k8s-otel-demo/01-deploy-otel-demo-helm.sh`) with TinyOlly running. Flags are set by the user in the demo's panel: run `kubectl port-forward svc/frontend-proxy 8080:8080 >/tmp/pf-shop.log 2>&1 &`, then open http://localhost:8080/feature.
 
 ## Flow
 

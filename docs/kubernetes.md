@@ -48,8 +48,8 @@ Removing only part of it: [partial teardown](development.md#tear-everything-down
 | OTLP from your Mac | `localhost:4317` (gRPC), `localhost:4318` (HTTP) |
 | OTLP from inside the cluster | `otel-collector:4317`, `otel-collector:4318` |
 | MCP server ([connect](mcp-deploy.md)) | `http://localhost:8765/mcp` |
-| Demo shop and flag panel | `kubectl port-forward svc/frontend-proxy 8080:8080` |
-| AI SRE console | `kubectl port-forward deploy/tinyolly-sre 7173:8080` |
+| Demo shop and flag panel | `kubectl port-forward svc/frontend-proxy 8080:8080 >/tmp/pf-shop.log 2>&1 &` |
+| AI SRE console | `kubectl port-forward deploy/tinyolly-sre 7173:8080 >/tmp/pf-sre.log 2>&1 &` |
 
 ## Size profiles
 

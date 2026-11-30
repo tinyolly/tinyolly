@@ -12,12 +12,16 @@ The agent watches TinyOlly. When something breaks, it investigates and proposes 
 
 ```bash
 SRE_LLM_URL=http://<your-ollama-host>:11434/v1 ./k8s/06-rebuild+deploy-sre.sh
-kubectl port-forward deploy/tinyolly-sre 7173:8080
+kubectl port-forward deploy/tinyolly-sre 7173:8080 >/tmp/pf-sre.log 2>&1 &
+```
+
+When you are done, stop the port-forward:
+
+```bash
+pkill -f "port-forward deploy/tinyolly-sre"
 ```
 
 The script also deploys `tinyolly-k8s-state`, a small collector that reports container restarts and readiness. It has read-only, cluster-wide access to workload objects and events.
-
-Keep the port-forward running.
 
 ## What you should see
 

@@ -55,7 +55,7 @@ A real run on kind with `paymentFailure` at 50%.
 
 ### 1. Break it
 
-With the shop port-forward running (`kubectl port-forward svc/frontend-proxy 8080:8080`), open [http://localhost:8080/feature](http://localhost:8080/feature) and set `paymentFailure` to `50%`. Errors show within a minute or two.
+With the shop port-forward running (`kubectl port-forward svc/frontend-proxy 8080:8080 >/tmp/pf-shop.log 2>&1 &`), open [http://localhost:8080/feature](http://localhost:8080/feature) and set `paymentFailure` to `50%`. Errors show within a minute or two.
 
 ### 2. Ask what is wrong
 

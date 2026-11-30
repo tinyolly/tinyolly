@@ -52,4 +52,5 @@ if [ -n "$DEMO_ON" ]; then
 fi
 kubectl rollout restart deploy/tinyolly-sre
 kubectl rollout status deploy/tinyolly-sre --timeout=300s   # a first pull takes a while
-echo "Console: kubectl port-forward deploy/tinyolly-sre 7173:8080  ->  http://localhost:7173"
+echo "Console: kubectl port-forward deploy/tinyolly-sre 7173:8080 >/tmp/pf-sre.log 2>&1 &  ->  http://localhost:7173"
+echo "Stop:    pkill -f 'port-forward deploy/tinyolly-sre'"
