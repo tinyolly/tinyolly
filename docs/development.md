@@ -132,18 +132,29 @@ scripts/status.sh --short    # skip the disk and node-memory details
 
 ## Tear everything down
 
-`scripts/teardown.sh` removes what `status.sh` shows, in levels; each level includes the ones above it. It is **destructive**: it prints the plan and waits for `y` (or `--yes`).
+**Standard teardown:**
 
 ```bash
-scripts/teardown.sh --level demos      # OpenTelemetry Demo (Docker and kind), Istio ambient demo
-scripts/teardown.sh --level stacks     # + TinyOlly itself, Docker and kind, data volumes included
-scripts/teardown.sh --level cluster    # + the kind cluster
-scripts/teardown.sh --level vms        # + stop the tinyolly Colima VM
-scripts/teardown.sh --level vms --prune            # also prune build cache and dangling images first
-scripts/teardown.sh --level vms --delete-vms --yes # delete the VMs and their disks (data loss)
+scripts/teardown.sh --purge          # add --yes to skip the question
 ```
 
-It only touches what this project creates and lists other containers that would stop with a VM. `--prune-images` also removes all unused images.
+It deletes the `tinyolly` Colima VM **and its data disk**: the kind cluster, every image, volume and all stored telemetry. Other Colima VMs are not touched. It is **destructive**: it prints the plan and waits for `y` (or `--yes`). Then rebuild with the [Kubernetes quick start](kubernetes.md); everything is pulled fresh.
+
+Don't use `colima delete` without `--data`: it keeps the data disk, and old images come back with the next VM.
+
+**Partial teardown**, when you want to keep something. Each level includes the ones above it:
+
+```bash
+scripts/teardown.sh --level demos      # OpenTelemetry Demo, Istio ambient demo
+scripts/teardown.sh --level stacks     # + TinyOlly itself (data included) and its cached images on the kind node
+scripts/teardown.sh --level cluster    # + the kind cluster
+scripts/teardown.sh --level vms        # + stop the VM (its disk is kept)
+scripts/teardown.sh --level vms --prune            # also prune build cache and dangling images first
+```
+
+It only removes what this project creates and lists other containers that would stop with the VM. `--prune-images` also removes all unused images.
+
+Manifests use `:latest` with `imagePullPolicy: IfNotPresent`, so a node keeps its first copy even after newer images are pushed (symptom: an old UI). `--level stacks` and above, and `--purge`, remove those copies.
 
 ## Docker contexts
 

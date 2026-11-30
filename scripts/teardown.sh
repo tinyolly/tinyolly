@@ -5,11 +5,13 @@
 #   scripts/teardown.sh --level stacks     # + TinyOlly itself (its kind deployment, data included)
 #   scripts/teardown.sh --level cluster    # + the kind cluster
 #   scripts/teardown.sh --level vms        # + stop the tinyolly Colima VM
+#   scripts/teardown.sh --purge            # start over: DELETE the VM and its data disk (every image, volume, cluster)
 #
+# At --level stacks the cached tinyolly/* images leave the kind node too, so a redeploy pulls the current ones.
 # Options: --yes            run without asking (otherwise it prints the plan and asks; with no terminal it only prints)
 #          --prune          also prune Docker build cache and dangling images on the VM
 #          --prune-images   also remove ALL unused images (you will have to rebuild or re-pull)
-#          --delete-vms     with --level vms: DELETE the VMs and their disks instead of stopping them (data loss)
+#          --delete-vms     with --level vms: DELETE the VMs and their data disks instead of stopping them (data loss)
 # Only the things this project creates are touched (the kind cluster, Helm release
 # my-otel-demo, the Istio demo namespaces). Other containers in the VM are listed, never removed,
 # but stopping a VM stops them too.
@@ -27,13 +29,14 @@ while [ $# -gt 0 ]; do
     --prune) PRUNE=1 ;;
     --prune-images) PRUNE=1; PRUNE_IMAGES=1 ;;
     --delete-vms) DELETE_VMS=1 ;;
-    -h|--help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --purge) LEVEL=vms; DELETE_VMS=1 ;;
+    -h|--help) sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1 (try --help)" >&2; exit 2 ;;
   esac
   shift
 done
 case "$LEVEL" in demos) N=1 ;; stacks) N=2 ;; cluster) N=3 ;; vms) N=4 ;;
-  *) echo "usage: scripts/teardown.sh --level demos|stacks|cluster|vms [--prune] [--yes]   (--help for details)" >&2; exit 2 ;; esac
+  *) echo "usage: scripts/teardown.sh --level demos|stacks|cluster|vms [--prune] [--yes]  |  --purge   (--help for details)" >&2; exit 2 ;; esac
 [ "$DELETE_VMS" = 1 ] && [ "$N" -lt 4 ] && { echo "--delete-vms needs --level vms" >&2; exit 2; }
 
 B=$'\033[1m'; R=$'\033[31m'; Y=$'\033[33m'; D=$'\033[2m'; X=$'\033[0m'
@@ -62,6 +65,12 @@ if [ "$N" -ge 2 ]; then
   fi
 fi
 
+# `kubectl delete` leaves images on the kind node, and :latest + IfNotPresent would reuse them forever.
+if [ "$N" -eq 2 ] && docker_up colima-tinyolly && docker --context colima-tinyolly inspect "$KIND_NAME-control-plane" >/dev/null 2>&1; then
+  add "Remove cached tinyolly/* images from the kind node" \
+    "docker --context colima-tinyolly exec $KIND_NAME-control-plane sh -c 'crictl images | awk \"\\\$1 ~ /tinyolly\\// {print \\\$3}\" | xargs -r crictl rmi'"
+fi
+
 # ---- level 3: the kind cluster
 if [ "$N" -ge 3 ] && docker_up colima-tinyolly && DOCKER_CONTEXT=colima-tinyolly kind get clusters 2>/dev/null | grep -qx "$KIND_NAME"; then
   add "kind cluster '$KIND_NAME' (everything in it)" "DOCKER_CONTEXT=colima-tinyolly kind delete cluster --name $KIND_NAME"
@@ -80,9 +89,14 @@ fi
 OTHERS=""
 if [ "$N" -ge 4 ]; then
   for p in tinyolly; do
-    colima status -p "$p" >/dev/null 2>&1 || continue
-    if [ "$DELETE_VMS" = 1 ]; then add "DELETE Colima VM '$p' and its disk (data loss)" "colima delete -p $p -f"
-    else add "Stop Colima VM '$p'" "colima stop -p $p"; fi
+    if [ "$DELETE_VMS" = 1 ]; then      # a stopped VM still has its disk
+      colima list 2>/dev/null | awk -v p="$p" '$1==p{f=1} END{exit !f}' || continue
+      # without --data, colima keeps the data disk (images, volumes, the kind cluster)
+      add "DELETE Colima VM '$p' and its data disk (data loss)" "colima delete -p $p -f --data"
+    else
+      colima status -p "$p" >/dev/null 2>&1 || continue
+      add "Stop Colima VM '$p'" "colima stop -p $p"
+    fi
     c="colima-$p"
     # containers other than the kind node
     docker_up "$c" && OTHERS="$OTHERS$(docker --context "$c" ps --format '{{.Names}}' 2>/dev/null \

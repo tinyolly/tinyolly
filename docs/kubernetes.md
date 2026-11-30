@@ -32,12 +32,13 @@ kubectl rollout restart deploy/tinyolly-ui deploy/tinyolly-otlp-receiver
 
 ## Remove
 
+Standard teardown: delete the VM and its data disk (cluster, images and stored telemetry are lost; the next install pulls current images).
+
 ```bash
-./k8s-otel-demo/02-cleanup-otel-demo-helm.sh   # the demo only
-./k8s/03-cleanup.sh                            # TinyOlly
-kind delete cluster --name tinyolly            # the cluster
-colima stop -p tinyolly                        # the VM
+./scripts/teardown.sh --purge     # prints the plan and asks first
 ```
+
+Removing only part of it: [partial teardown](development.md#tear-everything-down).
 
 ## Ports
 

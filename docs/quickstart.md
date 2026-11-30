@@ -20,6 +20,6 @@ kubectl get pods
 
 All pods are Running. The UI is at [http://localhost:5005](http://localhost:5005). It is empty until something sends telemetry, apart from TinyOlly itself.
 
-For sizes, ports, cleanup and troubleshooting, see [Kubernetes](kubernetes.md).
+To tear it all down: `./scripts/teardown.sh --purge` (deletes the VM and all its data). For sizes, ports and troubleshooting, see [Kubernetes](kubernetes.md).
 
 Next: [Add the Demo](otel-demo.md)

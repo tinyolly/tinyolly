@@ -100,12 +100,13 @@ Claude Desktop and Zed work too ([connect a client](docs/mcp-deploy.md)). Ask in
 
 ## Teardown
 
+The standard teardown deletes the `tinyolly` VM and its data disk: cluster, images, volumes and stored telemetry are gone, and the next install pulls current images.
+
 ```bash
-scripts/status.sh                          # what is running and how to remove it
-scripts/teardown.sh --level vms --prune    # demos, TinyOlly, cluster, VMs, build cache
+scripts/teardown.sh --purge     # prints the plan and asks first
 ```
 
-A dry run until you confirm ([more](docs/development.md#tear-everything-down)).
+To start again, repeat the [quick start](#quick-start). To keep data or remove only part of it, see [partial teardown](docs/development.md#tear-everything-down); `scripts/status.sh` shows what is running.
 
 ## Learn more
 
