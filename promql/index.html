@@ -22,7 +22,7 @@
         <link rel="prev" href="../api/">
       
       
-        <link rel="next" href="../technical/">
+        <link rel="next" href="../dashboards/">
       
       
         
@@ -544,6 +544,8 @@
       
         
       
+        
+      
     
     
     
@@ -942,6 +944,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dashboards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build a Dashboard
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1408,11 +1437,13 @@
 <p>With the box empty (or from <strong>Examples</strong>), a list of sample queries opens. Arrow to one, then <strong>Tab</strong> to put it in the box or <strong>Enter</strong> to run it. A sample is listed only when its metric is stored; most need the OpenTelemetry Demo or an agentgateway setup.</p>
 <p><a href="../images/full/ui-promql-samples.png"><img alt="Sample queries in a dropdown" src="../images/ui-promql-samples.png" /></a></p>
 <h2 id="dashboards">Dashboards</h2>
-<p>The <strong>Dashboards</strong> tab draws Grafana dashboard JSON with TinyOlly's own grid and charts. Two are built in. To add your own, choose <strong>Import JSON</strong> and pick a file (1 MB at most), for example the one shipped in the agentgateway Helm chart.</p>
+<p>The <strong>Dashboards</strong> tab draws Grafana dashboard JSON with TinyOlly's own grid and charts. Three are built in. To add your own, choose <strong>Import JSON</strong> and pick a file (1 MB at most), for example the one shipped in the agentgateway Helm chart.</p>
+<p>To create one, see <a href="../dashboards/">Build a dashboard</a>: there is no editor, an AI assistant writes the JSON.</p>
 <h3 id="built-in">Built in</h3>
 <p>These are the files in the repository's <code>dashboards/</code> folder. They are always listed and cannot be deleted.</p>
 <ul>
 <li><strong>TinyOlly RED</strong> (<code>tinyolly-red.json</code>): requests, errors and duration per service, from the span metrics TinyOlly's collector derives from traces. Server and consumer spans only. Each panel draws the 8 services with the highest peaks; pick services in the variable to see others.</li>
+<li><strong>agentgateway add-on</strong> (<code>agentgateway.json</code>): requests, errors and duration through the gateway, LLM tokens and latency, MCP and tool calls. It stays empty unless the <a href="../ai-sre/#optional-ai-agents-next-to-the-shop">AI agents add-on</a> is deployed.</li>
 <li><strong>OTel Collector</strong> (<code>otel-collector.json</code>): what TinyOlly's collector accepts, sends, refuses and queues, plus its CPU, memory and uptime. It reads the collector's own <code>otelcol_*</code> metrics, which the default collector config sends every 10 seconds.</li>
 </ul>
 <p><a href="../images/full/ui-promql-collector.png"><img alt="The built-in OTel Collector dashboard" src="../images/ui-promql-collector.png" /></a></p>

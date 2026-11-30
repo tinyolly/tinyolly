@@ -635,6 +635,8 @@
       
         
       
+        
+      
     
     
     
@@ -885,6 +887,33 @@
     
   
   PromQL & Dashboards
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dashboards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build a Dashboard
 
     
   </span>
@@ -1297,7 +1326,10 @@
 <h1 id="4-create-scenarios">4. Create Scenarios</h1>
 <p>You break the demo shop. The AI SRE agent from step 3 finds the problem.</p>
 <p>You need the shop port-forward from step 2:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>kubectl<span class="w"> </span>port-forward<span class="w"> </span>svc/frontend-proxy<span class="w"> </span><span class="m">8080</span>:8080
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>kubectl<span class="w"> </span>port-forward<span class="w"> </span>svc/frontend-proxy<span class="w"> </span><span class="m">8080</span>:8080<span class="w"> </span>&gt;/tmp/pf-shop.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+</code></pre></div>
+<p>When you are done, stop the port-forward:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pkill<span class="w"> </span>-f<span class="w"> </span><span class="s2">"port-forward svc/frontend-proxy"</span>
 </code></pre></div>
 <p>You also need the agent console at <a href="http://localhost:7173">http://localhost:7173</a>.</p>
 <h2 id="do-this">Do this</h2>
@@ -1357,7 +1389,7 @@
 </table>
 <h2 id="hands-off">Hands-off</h2>
 <p>One optional command flips flags on a timer and scores the agent:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>./k8s/06-rebuild+deploy-sre.sh<span class="w"> </span>--demo
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>./k8s/06-rebuild+deploy-sre.sh<span class="w"> </span>--demo
 </code></pre></div>
 <p>Details in <a href="../ai-sre-details/">AI SRE Details</a>.</p>
 <p>Next: <a href="../send-telemetry/">Send Your Own Telemetry</a></p>

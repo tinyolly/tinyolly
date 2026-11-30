@@ -544,6 +544,8 @@
       
         
       
+        
+      
     
     
     
@@ -957,6 +959,33 @@
     
   
   PromQL & Dashboards
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dashboards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build a Dashboard
 
     
   </span>
@@ -1554,7 +1583,7 @@
 <h2 id="worked-example-payments-start-failing">Worked example: payments start failing</h2>
 <p>A real run on kind with <code>paymentFailure</code> at 50%.</p>
 <h3 id="1-break-it">1. Break it</h3>
-<p>With the shop port-forward running (<code>kubectl port-forward svc/frontend-proxy 8080:8080</code>), open <a href="http://localhost:8080/feature">http://localhost:8080/feature</a> and set <code>paymentFailure</code> to <code>50%</code>. Errors show within a minute or two.</p>
+<p>With the shop port-forward running (<code>kubectl port-forward svc/frontend-proxy 8080:8080 &gt;/tmp/pf-shop.log 2&gt;&amp;1 &amp;</code>), open <a href="http://localhost:8080/feature">http://localhost:8080/feature</a> and set <code>paymentFailure</code> to <code>50%</code>. Errors show within a minute or two.</p>
 <h3 id="2-ask-what-is-wrong">2. Ask what is wrong</h3>
 <blockquote>
 <p>Something is wrong with checkout. What is failing and why?</p>

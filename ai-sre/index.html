@@ -613,6 +613,8 @@
       
         
       
+        
+      
     
     
     
@@ -863,6 +865,33 @@
     
   
   PromQL & Dashboards
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dashboards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build a Dashboard
 
     
   </span>
@@ -1257,10 +1286,12 @@
 <p>Put your Ollama address in <code>SRE_LLM_URL</code>. To use Claude or OpenAI instead, see <a href="../ai-sre-details/#choose-a-model">AI SRE Details</a>.</p>
 </div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">SRE_LLM_URL</span><span class="o">=</span>http://&lt;your-ollama-host&gt;:11434/v1<span class="w"> </span>./k8s/06-rebuild+deploy-sre.sh
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>kubectl<span class="w"> </span>port-forward<span class="w"> </span>deploy/tinyolly-sre<span class="w"> </span><span class="m">7173</span>:8080
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>kubectl<span class="w"> </span>port-forward<span class="w"> </span>deploy/tinyolly-sre<span class="w"> </span><span class="m">7173</span>:8080<span class="w"> </span>&gt;/tmp/pf-sre.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+</code></pre></div>
+<p>When you are done, stop the port-forward:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pkill<span class="w"> </span>-f<span class="w"> </span><span class="s2">"port-forward deploy/tinyolly-sre"</span>
 </code></pre></div>
 <p>The script also deploys <code>tinyolly-k8s-state</code>, a small collector that reports container restarts and readiness. It has read-only, cluster-wide access to workload objects and events.</p>
-<p>Keep the port-forward running.</p>
 <h2 id="what-you-should-see">What you should see</h2>
 <p>The console at <a href="http://localhost:7173">http://localhost:7173</a> says it is watching your telemetry. Give it a few minutes to learn what normal looks like.</p>
 <p>Open an investigation and click <strong>Show prompts &amp; tool results</strong> to see what the model was asked, what it replied, and each tool call with its arguments and actual result. The agent keeps these in memory (up to 20,000 characters per entry), so a restart clears them.</p>

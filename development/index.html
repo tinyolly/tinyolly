@@ -542,6 +542,8 @@
       
         
       
+        
+      
     
     
     
@@ -804,6 +806,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dashboards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build a Dashboard
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -1031,6 +1060,23 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Building and publishing images">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#redeploy-on-kind" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Redeploy on kind
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1283,6 +1329,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Building and publishing images">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#redeploy-on-kind" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Redeploy on kind
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1465,6 +1528,10 @@
 <td><code>02-build-ui.sh &lt;version&gt;</code> then <code>03-push-ui.sh &lt;version&gt;</code></td>
 </tr>
 <tr>
+<td>Redeploy on kind with the image already built (no build)</td>
+<td><code>k8s/07-redeploy.sh [--pull] [deployment]</code></td>
+</tr>
+<tr>
 <td>Build / push the agent (<code>tinyolly/sre</code>)</td>
 <td><code>02-build-sre.sh &lt;version&gt;</code> then <code>03-push-sre.sh &lt;version&gt;</code></td>
 </tr>
@@ -1475,25 +1542,32 @@
 </tbody>
 </table>
 <p>Builds are native-architecture and uncached and tag <code>latest</code> plus the version; <code>DOCKER_HUB_ORG</code> overrides the organization. Publishing a GitHub release runs <code>.github/workflows/release.yml</code>, which runs <code>02-build-all.sh</code> and <code>03-push-all.sh</code> with the release tag. Details: <a href="https://github.com/tinyolly/tinyolly/blob/main/build/README.md">build/README.md</a>.</p>
+<h3 id="redeploy-on-kind">Redeploy on kind</h3>
+<p>Pushing an image does not change a running kind cluster: it keeps the copy it already has (<code>imagePullPolicy: IfNotPresent</code>). <code>k8s/07-redeploy.sh</code> takes the image name from the deployment, loads your local copy into kind, restarts the deployment and waits until it is ready:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>./k8s/07-redeploy.sh<span class="w">                  </span><span class="c1"># the UI (tinyolly-ui)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>./k8s/07-redeploy.sh<span class="w"> </span>tinyolly-sre<span class="w">     </span><span class="c1"># another deployment</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>./k8s/07-redeploy.sh<span class="w"> </span>--pull<span class="w">           </span><span class="c1"># docker pull first: the image was pushed from another machine</span>
+</code></pre></div>
+<p><code>--pull</code> replaces your local copy of that tag. The image must have the name the deployment uses, and the current kubectl context must be <code>kind-tinyolly</code>. Restarting the UI drops imported dashboards.</p>
 <h2 id="testing-mesh-features-without-istio">Testing mesh features without Istio</h2>
 <p><code>scripts/seed_mesh.py</code> posts synthetic Istio metrics (OTLP/JSON) for an Online Boutique mesh: scenarios <code>baseline</code>, <code>flaky</code>, <code>fault</code>, <code>canary</code>, <code>deny</code>, <code>multicluster</code>, plus <code>--trace</code> (a trace through a gateway and a waypoint), <code>--l7 &lt;service&gt;</code> and <code>--ui &lt;url&gt;</code> (records a change marker). With TinyOlly running on kind:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>python3<span class="w"> </span>scripts/seed_mesh.py<span class="w"> </span>--scenario<span class="w"> </span>flaky<span class="w"> </span>--ui<span class="w"> </span>http://localhost:5005
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="c1"># then ask the MCP server (get_edge, what_changed, chart_map_diff)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>python3<span class="w"> </span>scripts/seed_mesh.py<span class="w"> </span>--scenario<span class="w"> </span>flaky<span class="w"> </span>--ui<span class="w"> </span>http://localhost:5005
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># then ask the MCP server (get_edge, what_changed, chart_map_diff)</span>
 </code></pre></div>
 <h2 id="agent-eval">Agent eval</h2>
 <p><code>scripts/agent_eval/eval.py</code> injects a known fault, lets a local model investigate through the MCP tools, and grades the answer against ground truth (service, cause, evidence). Five scenarios including a healthy control, on kind (real faults from the Istio demo repo). Needs Ollama (<code>LOCAL_BASE</code>, <code>LOCAL_MODEL</code>); results go to <code>eval-results.json</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>python3<span class="w"> </span>scripts/agent_eval/eval.py<span class="w"> </span>--repeat<span class="w"> </span><span class="m">3</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>python3<span class="w"> </span>scripts/agent_eval/eval.py<span class="w"> </span>--scenarios<span class="w"> </span>flaky,deny<span class="w"> </span>--no-skill-hint
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>python3<span class="w"> </span>scripts/agent_eval/eval.py<span class="w"> </span>--repeat<span class="w"> </span><span class="m">3</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>python3<span class="w"> </span>scripts/agent_eval/eval.py<span class="w"> </span>--scenarios<span class="w"> </span>flaky,deny<span class="w"> </span>--no-skill-hint
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pytest<span class="w"> </span>scripts/agent_eval
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>pytest<span class="w"> </span>scripts/agent_eval
 </code></pre></div>
 <h2 id="documentation-images">Documentation images</h2>
 <p>To regenerate everything at once from the running kind stack, stop any SRE demo shift and run <code>scripts/regen-docs.sh</code>. It also shoots the SRE console (<code>scripts/shoot-sre-console.mjs</code>), pauses the agents add-on's bots while it works, and takes the <code>mesh-*</code> charts from a temporary second TinyOlly with seeded data.</p>
 <p>Screenshots are generated, not hand-pasted. <code>scripts/make-doc-images.py</code> screenshots the UI tabs (headless Chrome) and saves the MCP chart images, each twice: a preview (1600 px wide) in <code>docs/images/</code> and the full size in <code>docs/images/full/</code> (what a click opens). The OpenTelemetry Demo shots come from <code>scripts/make-otel-demo-images.py</code>. The PromQL box and dashboard shots (<code>ui-promql-*</code>) are taken by <code>scripts/shoot-promql.mjs</code>, which needs Node 22+ and the agentgateway or OpenTelemetry Demo metrics.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>scripts/make-doc-images.py<span class="w">                       </span><span class="c1"># all shots from the running stack (UI :5005, MCP :8765)</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>scripts/make-doc-images.py<span class="w"> </span>--only<span class="w"> </span>mesh-map-diff<span class="w">  </span><span class="c1"># one shot</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>scripts/make-doc-images.py<span class="w"> </span>--seed<span class="w"> </span>--otlp<span class="w"> </span>http://localhost:4318<span class="w">   </span><span class="c1"># post a fault scenario first (diff and trace path)</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>scripts/make-doc-images.py<span class="w"> </span>--check<span class="w">               </span><span class="c1"># no stack needed; also runs in test-all.sh</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>scripts/make-doc-images.py<span class="w">                       </span><span class="c1"># all shots from the running stack (UI :5005, MCP :8765)</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>scripts/make-doc-images.py<span class="w"> </span>--only<span class="w"> </span>mesh-map-diff<span class="w">  </span><span class="c1"># one shot</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>scripts/make-doc-images.py<span class="w"> </span>--seed<span class="w"> </span>--otlp<span class="w"> </span>http://localhost:4318<span class="w">   </span><span class="c1"># post a fault scenario first (diff and trace path)</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>scripts/make-doc-images.py<span class="w"> </span>--check<span class="w">               </span><span class="c1"># no stack needed; also runs in test-all.sh</span>
 </code></pre></div>
 <p>To add one, add a line to <code>SHOTS</code>, run the script, and embed it as <code>[![alt](images/&lt;name&gt;.png)](images/full/&lt;name&gt;.png)</code>, or with a width, <code>&lt;a href="../images/full/&lt;name&gt;.png"&gt;&lt;img src="../images/&lt;name&gt;.png" width="400"&gt;&lt;/a&gt;</code>. Path prefixes: markdown under <code>docs/</code> uses <code>images/</code> (Zensical/MkDocs rewrites it); raw HTML uses <code>../images/</code> because pages are served at <code>/&lt;page&gt;/</code> (except <code>docs/index.md</code>: <code>images/</code>); the README uses <code>docs/images/</code>. <code>--check</code> fails on a missing shot, a preview over 900 KB, or an embed without the click-to-expand link. Settings: <code>TINYOLLY_UI</code>, <code>TINYOLLY_MCP</code>, <code>CHROME</code>; needs Pillow or macOS <code>sips</code>.</p>
 <p><strong>Before publishing the docs site</strong> (<code>./mkdocs-deploy.sh</code> pushes to <code>gh-pages</code>):</p>
@@ -1501,8 +1575,8 @@
 <li><code>scripts/make-doc-images.py --check</code> passes.</li>
 <li>
 <p>The build is clean with warnings as errors (a "target is not found" warning means a wrong image path):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nb">source</span><span class="w"> </span>~/.venv/mkdocs/bin/activate
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>python3<span class="w"> </span>-m<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--clean<span class="w"> </span>--strict
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nb">source</span><span class="w"> </span>~/.venv/mkdocs/bin/activate
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>python3<span class="w"> </span>-m<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--clean<span class="w"> </span>--strict
 </code></pre></div>
 </li>
 <li>
@@ -1512,21 +1586,21 @@
 <p>Common mistakes: a wrong path prefix (see above), not committing <code>docs/images/full/&lt;name&gt;.png</code> (the click opens a 404), editing a generated preview by hand.</p>
 <h2 id="what-is-running">What is running?</h2>
 <p><code>scripts/status.sh</code> prints, read-only and in about four seconds, the Colima VMs, the kind cluster's namespaces, Helm releases and node memory, which stacks and demos are deployed with <strong>the command that removes each</strong>, TinyOlly's endpoints with their service counts, and disk use.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>scripts/status.sh<span class="w">            </span><span class="c1"># everything</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>scripts/status.sh<span class="w"> </span>--short<span class="w">    </span><span class="c1"># skip the disk and node-memory details</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>scripts/status.sh<span class="w">            </span><span class="c1"># everything</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>scripts/status.sh<span class="w"> </span>--short<span class="w">    </span><span class="c1"># skip the disk and node-memory details</span>
 </code></pre></div>
 <h2 id="tear-everything-down">Tear everything down</h2>
 <p><strong>Standard teardown:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>scripts/teardown.sh<span class="w"> </span>--purge<span class="w">          </span><span class="c1"># add --yes to skip the question</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>scripts/teardown.sh<span class="w"> </span>--purge<span class="w">          </span><span class="c1"># add --yes to skip the question</span>
 </code></pre></div>
 <p>It deletes the <code>tinyolly</code> Colima VM <strong>and its data disk</strong>: the kind cluster, every image, volume and all stored telemetry. Other Colima VMs are not touched. It is <strong>destructive</strong>: it prints the plan and waits for <code>y</code> (or <code>--yes</code>). Then rebuild with the <a href="../kubernetes/">Kubernetes quick start</a>; everything is pulled fresh.</p>
 <p>Don't use <code>colima delete</code> without <code>--data</code>: it keeps the data disk, and old images come back with the next VM.</p>
 <p><strong>Partial teardown</strong>, when you want to keep something. Each level includes the ones above it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>scripts/teardown.sh<span class="w"> </span>--level<span class="w"> </span>demos<span class="w">      </span><span class="c1"># OpenTelemetry Demo, Istio ambient demo</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>scripts/teardown.sh<span class="w"> </span>--level<span class="w"> </span>stacks<span class="w">     </span><span class="c1"># + TinyOlly itself (data included) and its cached images on the kind node</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>scripts/teardown.sh<span class="w"> </span>--level<span class="w"> </span>cluster<span class="w">    </span><span class="c1"># + the kind cluster</span>
-<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>scripts/teardown.sh<span class="w"> </span>--level<span class="w"> </span>vms<span class="w">        </span><span class="c1"># + stop the VM (its disk is kept)</span>
-<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>scripts/teardown.sh<span class="w"> </span>--level<span class="w"> </span>vms<span class="w"> </span>--prune<span class="w">            </span><span class="c1"># also prune build cache and dangling images first</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>scripts/teardown.sh<span class="w"> </span>--level<span class="w"> </span>demos<span class="w">      </span><span class="c1"># OpenTelemetry Demo, Istio ambient demo</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>scripts/teardown.sh<span class="w"> </span>--level<span class="w"> </span>stacks<span class="w">     </span><span class="c1"># + TinyOlly itself (data included) and its cached images on the kind node</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>scripts/teardown.sh<span class="w"> </span>--level<span class="w"> </span>cluster<span class="w">    </span><span class="c1"># + the kind cluster</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>scripts/teardown.sh<span class="w"> </span>--level<span class="w"> </span>vms<span class="w">        </span><span class="c1"># + stop the VM (its disk is kept)</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>scripts/teardown.sh<span class="w"> </span>--level<span class="w"> </span>vms<span class="w"> </span>--prune<span class="w">            </span><span class="c1"># also prune build cache and dangling images first</span>
 </code></pre></div>
 <p>It only removes what this project creates and lists other containers that would stop with the VM. <code>--prune-images</code> also removes all unused images.</p>
 <p>Manifests use <code>:latest</code> with <code>imagePullPolicy: IfNotPresent</code>, so a node keeps its first copy even after newer images are pushed (symptom: an old UI). <code>--level stacks</code> and above, and <code>--purge</code>, remove those copies.</p>
@@ -1534,7 +1608,7 @@
 <p>This project uses its own Colima VM, <code>colima-tinyolly</code>. Every script pins <code>DOCKER_CONTEXT=colima-${COLIMA_PROFILE:-tinyolly}</code>; new scripts that call <code>docker</code> must too (copy the block from <code>build/local/build-core-kind.sh</code>). <code>scripts/lib/docker-context.sh</code> repairs a context whose socket path has gone stale. Ad hoc: <code>docker --context colima-tinyolly ...</code>.</p>
 <h2 id="service-catalog-actions-easy-revert">Service catalog actions (easy revert)</h2>
 <p>Per-service actions in the APM Service Catalog are a popover menu on the service name. To get back the old row of buttons, set <code>ACTIONS_STYLE = 'buttons'</code> at the top of <code>docker/apps/tinyolly-ui/static/serviceCatalog.js</code> and rebuild the UI:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>build/local/build-core-kind.sh<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>kubectl<span class="w"> </span>rollout<span class="w"> </span>restart<span class="w"> </span>deploy/tinyolly-ui
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>build/local/build-core-kind.sh<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>kubectl<span class="w"> </span>rollout<span class="w"> </span>restart<span class="w"> </span>deploy/tinyolly-ui
 </code></pre></div>
 <p>To remove the menu code, delete <code>SERVICE_ACTIONS</code>, <code>openServiceMenu</code>, <code>closeServiceMenu</code>, the <code>data-service-menu</code> click handler and the two <code>document.addEventListener</code> lines. The map and catalog cross-links are independent of this setting.</p>
 
