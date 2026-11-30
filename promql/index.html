@@ -1412,7 +1412,7 @@
 <h3 id="built-in">Built in</h3>
 <p>These are the files in the repository's <code>dashboards/</code> folder. They are always listed and cannot be deleted.</p>
 <ul>
-<li><strong>TinyOlly RED</strong> (<code>tinyolly-red.json</code>): requests, errors and duration per service, from the span metrics TinyOlly's collector derives from traces. Server and consumer spans only. Each panel draws the first 8 services by name; pick services in the variable to see others.</li>
+<li><strong>TinyOlly RED</strong> (<code>tinyolly-red.json</code>): requests, errors and duration per service, from the span metrics TinyOlly's collector derives from traces. Server and consumer spans only. Each panel draws the 8 services with the highest peaks; pick services in the variable to see others.</li>
 <li><strong>OTel Collector</strong> (<code>otel-collector.json</code>): what TinyOlly's collector accepts, sends, refuses and queues, plus its CPU, memory and uptime. It reads the collector's own <code>otelcol_*</code> metrics, which the default collector config sends every 10 seconds.</li>
 </ul>
 <p><a href="../images/full/ui-promql-collector.png"><img alt="The built-in OTel Collector dashboard" src="../images/ui-promql-collector.png" /></a></p>
@@ -1435,7 +1435,7 @@
 </tr>
 <tr>
 <td>Legends</td>
-<td><code>{{label}}</code> templates; up to 8 series are drawn per panel</td>
+<td><code>{{label}}</code> templates; each panel draws the 8 series with the highest peaks</td>
 </tr>
 <tr>
 <td>Variables</td>
