@@ -42,8 +42,29 @@ The default configuration includes:
 
 - **OTLP Receivers**: Accepts telemetry on ports 4317 (gRPC) and 4318 (HTTP)
 - **OpAMP Extension**: Enables remote configuration management via TinyOlly UI
+- **Self-metrics**: the collector sends its own `otelcol_*` metrics to TinyOlly ([details](#the-collectors-own-metrics))
 - **Span Metrics Connector**: Automatically generates RED metrics from traces
 - **OTLP Exporter**: Forwards all telemetry to TinyOlly's OTLP receiver, batching it in the exporter's own `sending_queue` (the `batch` processor is deprecated; see [the OpenTelemetry migration guide](https://opentelemetry.io/blog/2026/collector-batching-migration/))
+
+## The collector's own metrics
+
+The built-in [OTel Collector dashboard](promql.md#dashboards) reads the collector's internal metrics, which the default config sends straight to TinyOlly every 10 seconds, outside the pipelines:
+
+```yaml
+service:
+  telemetry:
+    metrics:
+      level: normal
+      readers:
+        - periodic:
+            interval: 10000
+            exporter:
+              otlp:
+                protocol: grpc
+                endpoint: http://tinyolly-otlp-receiver:4343
+```
+
+If you replace the default config or run your own collector without this, the dashboard is empty. With your own collector, point `endpoint` at the TinyOlly receiver.
 
 ## Customization Examples
 

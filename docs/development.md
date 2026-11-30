@@ -51,6 +51,8 @@ description: "Developer notes: pinned versions, lint, local test suites, Docker 
     ```
 
 - Collector configs: `./scripts/test-collector-configs.sh` (validate and start every preset); after editing them run `./scripts/sync-k8s-configs.sh`.
+- Built-in dashboards live in `dashboards/`. After editing or adding one, run `./scripts/sync-dashboards.sh` to copy them into the UI's Docker build context (a UI test fails if the copies differ; `misc/k8s/04-rebuild+deploy-ui.sh` syncs for you).
+- PromQL against Prometheus: `scripts/promql-compare.py` compares TinyOlly's evaluator with a throwaway Prometheus on identical samples. It downloads a pinned release once (~110 MB) into `~/.cache/tinyolly-promql-compare`, needs `tinyolly-common` importable and no running stack, and is not part of `test-all.sh`. Run it after changing anything in `tinyolly_common/promql/`.
 - Docs pages need `title`/`description` front matter (the MCP server lists them).
 
 ## Building and publishing images
@@ -96,7 +98,7 @@ pytest scripts/agent_eval
 
 To regenerate everything at once from the running kind stack, stop any SRE demo shift and run `scripts/regen-docs.sh`. It also shoots the SRE console (`scripts/shoot-sre-console.mjs`), pauses the agents add-on's bots while it works, and takes the `mesh-*` charts from a temporary second TinyOlly with seeded data.
 
-Screenshots are generated, not hand-pasted. `scripts/make-doc-images.py` screenshots the UI tabs (headless Chrome) and saves the MCP chart images, each twice: a preview (1600 px wide) in `docs/images/` and the full size in `docs/images/full/` (what a click opens). The OpenTelemetry Demo shots come from `scripts/make-otel-demo-images.py`.
+Screenshots are generated, not hand-pasted. `scripts/make-doc-images.py` screenshots the UI tabs (headless Chrome) and saves the MCP chart images, each twice: a preview (1600 px wide) in `docs/images/` and the full size in `docs/images/full/` (what a click opens). The OpenTelemetry Demo shots come from `scripts/make-otel-demo-images.py`. The PromQL box and dashboard shots (`ui-promql-*`) are taken by `scripts/shoot-promql.mjs`, which needs Node 22+ and the agentgateway or OpenTelemetry Demo metrics.
 
 ```bash
 scripts/make-doc-images.py                       # all shots from the running stack (UI :5005, MCP :8765)

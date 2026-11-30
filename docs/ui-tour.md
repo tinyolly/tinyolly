@@ -1,6 +1,6 @@
 ---
 title: "UI Tour"
-description: "What each TinyOlly view shows: traces, logs, metrics, service catalog, service map, collector config"
+description: "What each TinyOlly view shows: traces, logs, metrics, service catalog, service map, dashboards, collector config"
 ---
 
 # UI Tour
@@ -21,10 +21,14 @@ Open [http://localhost:5005](http://localhost:5005).
 
 **Metrics:** every metric with charts and cardinality, plus a [PromQL query box](promql.md).
 
-**Dashboards:** imported Grafana [time series dashboards](promql.md#dashboards).
-
 <div align="center">
   <a href="../images/full/ui-metrics.png"><img src="../images/ui-metrics.png" alt="Metrics View" width="700"></a>
+</div>
+
+**Dashboards:** time series [dashboards](promql.md#dashboards). Service RED and OTel Collector are built in; you can import Grafana JSON, which is kept until TinyOlly restarts.
+
+<div align="center">
+  <a href="../images/full/ui-promql-dashboard.png"><img src="../images/ui-promql-dashboard.png" alt="The built-in TinyOlly RED dashboard" width="700"></a>
 </div>
 
 **Service Catalog:** rate, errors and duration per service; click a name to jump to its map node, traces, spans, logs or metrics.

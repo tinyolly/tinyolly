@@ -56,6 +56,24 @@ All endpoints return data in standard OpenTelemetry format, ensuring compatibili
 
 `/api/v1/query`, `/api/v1/query_range` and `/api/v1/label/{name}/values` answer a subset of PromQL in the Prometheus response shape. See [PromQL Queries](promql.md).
 
+## Dashboard API
+
+| Request | Does |
+|---|---|
+| `GET /api/dashboards` | Lists dashboards: `id`, `title`, `builtin` |
+| `POST /api/dashboards` | Imports a dashboard JSON body (1 MB at most, 20 imported at a time) |
+| `GET /api/dashboards/{id}` | Its sections, panels and variables |
+| `GET /api/dashboards/{id}/export` | The original JSON |
+| `DELETE /api/dashboards/{id}` | Removes an imported dashboard; built-in ones return 400 |
+| `POST /api/dashboards/{id}/data` | Variable options and panel series |
+
+The data request body is `{"start": <unix s>, "end": <unix s>, "step": <s>, "panels": [<panel id>], "selections": {"<variable>": ["<value>"]}}`; `"$__all"` selects every value. Imported dashboards are held in memory and are gone after a restart.
+
+```bash
+curl -s http://localhost:5005/api/dashboards
+curl -s -X POST http://localhost:5005/api/dashboards --data-binary @dashboards/tinyolly-red.json
+```
+
 ## Common API Workflows
 
 ### 1. Get All Recent Traces
