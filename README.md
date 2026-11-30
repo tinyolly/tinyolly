@@ -56,6 +56,14 @@ git clone https://github.com/tinyolly/tinyolly && cd tinyolly
 
 Docker cannot find `docker.sock`? Run `./scripts/colima-up.sh` again ([why](docs/kubernetes.md)).
 
+URLs used in the demo:
+
+| What | URL | Available after |
+|---|---|---|
+| TinyOlly | http://localhost:5005 | deploying TinyOlly |
+| SRE agent console | http://localhost:7173 | [AI SRE agent](#ai-sre-agent) and its port-forward |
+| flagd feature flags | http://localhost:8080/feature | [OpenTelemetry Demo](#add-the-opentelemetry-demo) and its port-forward |
+
 ### Add the OpenTelemetry Demo
 
 The Astronomy Shop, a web shop with a load generator, sending to TinyOlly:
@@ -64,6 +72,8 @@ The Astronomy Shop, a web shop with a load generator, sending to TinyOlly:
 ./k8s-otel-demo/01-deploy-otel-demo-helm.sh
 kubectl port-forward svc/frontend-proxy 8080:8080 >/tmp/pf-shop.log 2>&1 &     # shop on http://localhost:8080
 ```
+
+The same port-forward serves the flagd feature flag UI at http://localhost:8080/feature.
 
 When you are done, stop the port-forward:
 
