@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="What each TinyOlly view shows: traces, logs, metrics, service catalog, service map, collector config">
+        <meta name="description" content="What each TinyOlly view shows: traces, logs, metrics, service catalog, service map, dashboards, collector config">
       
       
         <meta name="author" content="TinyOlly">
@@ -542,6 +542,8 @@
       
         
       
+        
+      
     
     
     
@@ -775,6 +777,33 @@
     
   
   REST API & Examples
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../promql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PromQL & Dashboards
 
     
   </span>
@@ -1144,9 +1173,14 @@
   <a href="../../images/full/ui-logs.png"><img src="../../images/ui-logs.png" alt="Logs View" width="700"></a>
 </div>
 
-<p><strong>Metrics:</strong> every metric with charts and cardinality.</p>
+<p><strong>Metrics:</strong> every metric with charts and cardinality, plus a <a href="../promql/">PromQL query box</a>.</p>
 <div align="center">
   <a href="../../images/full/ui-metrics.png"><img src="../../images/ui-metrics.png" alt="Metrics View" width="700"></a>
+</div>
+
+<p><strong>Dashboards:</strong> time series <a href="../promql/#dashboards">dashboards</a>. Service RED and OTel Collector are built in; you can import Grafana JSON, which is kept until TinyOlly restarts.</p>
+<div align="center">
+  <a href="../../images/full/ui-promql-dashboard.png"><img src="../../images/ui-promql-dashboard.png" alt="The built-in TinyOlly RED dashboard" width="700"></a>
 </div>
 
 <p><strong>Service Catalog:</strong> rate, errors and duration per service; click a name to jump to its map node, traces, spans, logs or metrics.</p>

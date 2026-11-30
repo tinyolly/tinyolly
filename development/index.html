@@ -540,6 +540,8 @@
       
         
       
+        
+      
     
     
     
@@ -763,6 +765,33 @@
     
   
   REST API & Examples
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../promql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PromQL & Dashboards
 
     
   </span>
@@ -1397,6 +1426,8 @@
 <li>
 <p>Collector configs: <code>./scripts/test-collector-configs.sh</code> (validate and start every preset); after editing them run <code>./scripts/sync-k8s-configs.sh</code>.</p>
 </li>
+<li>Built-in dashboards live in <code>dashboards/</code>. After editing or adding one, run <code>./scripts/sync-dashboards.sh</code> to copy them into the UI's Docker build context (a UI test fails if the copies differ; <code>misc/k8s/04-rebuild+deploy-ui.sh</code> syncs for you).</li>
+<li>PromQL against Prometheus: <code>scripts/promql-compare.py</code> compares TinyOlly's evaluator with a throwaway Prometheus on identical samples. It downloads a pinned release once (~110 MB) into <code>~/.cache/tinyolly-promql-compare</code>, needs <code>tinyolly-common</code> importable and no running stack, and is not part of <code>test-all.sh</code>. Run it after changing anything in <code>tinyolly_common/promql/</code>.</li>
 <li>Docs pages need <code>title</code>/<code>description</code> front matter (the MCP server lists them).</li>
 </ul>
 <h2 id="building-and-publishing-images">Building and publishing images</h2>
@@ -1458,7 +1489,7 @@
 </code></pre></div>
 <h2 id="documentation-images">Documentation images</h2>
 <p>To regenerate everything at once from the running kind stack, stop any SRE demo shift and run <code>scripts/regen-docs.sh</code>. It also shoots the SRE console (<code>scripts/shoot-sre-console.mjs</code>), pauses the agents add-on's bots while it works, and takes the <code>mesh-*</code> charts from a temporary second TinyOlly with seeded data.</p>
-<p>Screenshots are generated, not hand-pasted. <code>scripts/make-doc-images.py</code> screenshots the UI tabs (headless Chrome) and saves the MCP chart images, each twice: a preview (1600 px wide) in <code>docs/images/</code> and the full size in <code>docs/images/full/</code> (what a click opens). The OpenTelemetry Demo shots come from <code>scripts/make-otel-demo-images.py</code>.</p>
+<p>Screenshots are generated, not hand-pasted. <code>scripts/make-doc-images.py</code> screenshots the UI tabs (headless Chrome) and saves the MCP chart images, each twice: a preview (1600 px wide) in <code>docs/images/</code> and the full size in <code>docs/images/full/</code> (what a click opens). The OpenTelemetry Demo shots come from <code>scripts/make-otel-demo-images.py</code>. The PromQL box and dashboard shots (<code>ui-promql-*</code>) are taken by <code>scripts/shoot-promql.mjs</code>, which needs Node 22+ and the agentgateway or OpenTelemetry Demo metrics.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>scripts/make-doc-images.py<span class="w">                       </span><span class="c1"># all shots from the running stack (UI :5005, MCP :8765)</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>scripts/make-doc-images.py<span class="w"> </span>--only<span class="w"> </span>mesh-map-diff<span class="w">  </span><span class="c1"># one shot</span>
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>scripts/make-doc-images.py<span class="w"> </span>--seed<span class="w"> </span>--otlp<span class="w"> </span>http://localhost:4318<span class="w">   </span><span class="c1"># post a fault scenario first (diff and trace path)</span>
