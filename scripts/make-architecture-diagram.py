@@ -34,11 +34,11 @@ STYLE = {  # kind -> (face, edge)
 # Canvas is 160 x 90 (16:9, drops onto a slide full-bleed); one unit is 6 pt of the 13.33 x 7.5 in figure.
 # key: (x0, y0, x1, y1, kind, title, [detail lines], logo, optional)
 BOXES = {
-    "apps": (3, 43, 24, 56, "app", "Your apps", ["OpenTelemetry", "SDKs / agents"], None, False),
-    "k8s": (3, 28, 24, 39, "otel", "K8s state", ["restarts, readiness", "(with AI SRE)"], None, True),
+    "apps": (3, 43, 23, 56, "app", "Your apps", ["OpenTelemetry", "SDKs / agents"], None, False),
+    "k8s": (3, 28, 23, 39, "otel", "K8s state", ["restarts, readiness", "(with AI SRE)"], None, True),
     "collector": (31, 41, 58, 58, "otel", "OTel Collector", [":4317 gRPC · :4318 HTTP", "OpAMP supervisor"], "otel", False),
     "receiver": (66, 41, 90, 58, "tiny", "OTLP Receiver", [":4343 gRPC", "traces · logs · metrics"], "tiny", False),
-    "sqlite": (96, 41, 121, 58, "store", "SQLite", ["embedded", "30 min TTL", "768 MB cap on kind"], None, False),
+    "sqlite": (98, 41, 121, 58, "store", "SQLite", ["embedded", "30 min TTL", "768 MB cap on kind"], None, False),
     "ui": (128, 31, 152.5, 74, "tiny", "Web UI + API", [":5005", "logs · metrics · traces", "dashboards · PromQL", "service map", "collector config"], "tiny", False),
     "opamp": (32, 28, 56, 37, "otel", "OpAMP Server", [":4320 WS · :4321 REST"], None, False),
     "clients": (32, 6, 56, 24, "agent", "AI assistants", ["Claude Code · Zed", "any MCP client"], None, False),
@@ -49,26 +49,31 @@ BOXES = {
 BOXES.update({  # the optional agentgateway add-on
     "bots": (32, 64, 56, 76, "agw", "AI agents", ["shopping bots"], None, True),
     "gateway": (66, 64, 90, 76, "agw", "agentgateway", ["LLM · MCP · HTTP", "gateway"], None, True),
-    "upstreams": (100, 64, 122, 76, "agw", "Tools + shop", ["MCP tool server", "demo shop"], None, True),
+    "tool": (100, 64, 123, 76, "agw", "MCP tool server", ["website-fetcher", "no telemetry"], None, True),
+    "shop": (3, 64, 23, 76, "app", "Demo shop", ["OpenTelemetry", "Demo"], None, True),
 })
 # (points of the polyline, color, label, label position, both_ends)
+ALL = "traces\nmetrics\nlogs"
 ARROWS = [
-    ([(24, 49.5), (31, 49.5)], BLUE, "OTLP", (27.5, 51), False),
-    ([(24, 33.5), (28, 33.5), (28, 45), (31, 45)], BLUE, "", None, False),
-    ([(58, 49.5), (66, 49.5)], BLUE, "OTLP", (62, 51), False),
-    ([(90, 49.5), (96, 49.5)], BLUE, "write", (93, 51), False),
-    ([(121, 49.5), (128, 49.5)], BLUE, "read", (124.5, 51), False),
-    ([(78, 64), (78, 58)], BLUE, "OTLP traces + metrics", (79.5, 61), False),
+    ([(23, 49.5), (31, 49.5)], BLUE, ALL, (27, 52.8), False),
+    ([(23, 33.5), (28, 33.5), (28, 45), (31, 45)], BLUE, "metrics", (28, 31.5), False),
+    ([(58, 49.5), (66, 49.5)], BLUE, ALL, (62, 52.8), False),
+    ([(90, 49.5), (98, 49.5)], BLUE, ALL, (94, 52.8), False),
+    ([(121, 49.5), (128, 49.5)], BLUE, ALL, (124.5, 52.8), False),
+    ([(13, 64), (13, 61), (35, 61), (35, 58)], BLUE, "traces · metrics · logs", (21, 59.4), False),
+    ([(44, 64), (44, 58)], BLUE, "traces · logs", (45.2, 61), False),
+    ([(78, 64), (78, 58)], BLUE, "traces · metrics", (79.5, 61), False),
     ([(56, 70), (66, 70)], AGW, "", None, False),
     ([(90, 70), (100, 70)], AGW, "", None, False),
-    ([(78, 76), (78, 78.2), (155.5, 78.2), (155.5, 24)], AGW, "LLM calls", (141, 76.4), False),
+    ([(72, 76), (72, 78.2), (13, 78.2), (13, 76)], AGW, "", None, False),
+    ([(84, 76), (84, 78.2), (155.5, 78.2), (155.5, 24)], AGW, "LLM calls", (141, 76.4), False),
     ([(44, 37), (44, 41)], AMBER, "OpAMP", (45.5, 39), True),
     ([(128, 34), (56, 34)], AMBER, "REST: collector config", (103, 35.7), False),
     ([(56, 15), (66, 15)], GREEN, "MCP", (61, 16.7), True),
     ([(78, 24), (78, 28), (130, 28), (130, 31)], GREEN, "REST API", (92, 29.6), False),
     ([(105, 15), (90, 15)], GREEN, "MCP", (97.5, 16.7), False),
     ([(135, 24), (135, 31)], GREEN, "read + markers", (136.5, 27.5), True),
-    ([(137, 15), (142, 15)], GREEN, "", None, True),
+    ([(137, 15), (142, 15)], GREEN, "", None, False),
 ]
 
 
@@ -115,10 +120,10 @@ def main():
             ax.add_patch(FancyArrowPatch(tail, (ex, ey), arrowstyle="-|>", mutation_scale=18, lw=2.6, color=color,
                                          shrinkA=0, shrinkB=0, zorder=5))
         if label:
-            ax.text(*at, label, ha="left" if label.startswith(("OTLP traces", "read +", "OpAMP")) else "center", va="center", fontsize=11,
-                    color=color, fontweight="bold", zorder=6)
+            ax.text(*at, label, ha="left" if label.startswith(("traces · logs", "read +", "OpAMP")) or at == (79.5, 61) else "center", va="center", fontsize=9.5 if "\n" in label else 11,
+                    color=color, fontweight="bold", linespacing=1.15, zorder=6)
 
-    for i, (color, text) in enumerate([(BLUE, "Telemetry"), (AMBER, "Collector config"), (GREEN, "Query / AI"), (AGW, "agentgateway add-on")]):
+    for i, (color, text) in enumerate([(BLUE, "Telemetry (OTLP)"), (AMBER, "Collector config"), (GREEN, "Query / AI"), (AGW, "agentgateway add-on")]):
         y = 22 - i * 3.8
         ax.add_patch(FancyArrowPatch((3, y), (8, y), arrowstyle="-|>", mutation_scale=15, lw=2.6, color=color, shrinkA=0, shrinkB=0))
         ax.text(9.5, y, text, ha="left", va="center", fontsize=11.5, color=TEXT)
