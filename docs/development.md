@@ -67,10 +67,23 @@ The deploy script pulls images from Docker Hub (`tinyolly/*`). To run your own c
 | Build / push core (python-base, otlp-receiver, ui, mcp, opamp-server, otel-supervisor) | `build/dockerhub/02-build-core.sh <version>` then `03-push-core.sh <version>` |\
 | Build / push the agents add-on images (needs the agentgateway-demo repo) | `build/dockerhub/02-build-agents.sh <version>` then `03-push-agents.sh <version>` |
 | Build / push only the UI (quick iteration) | `02-build-ui.sh <version>` then `03-push-ui.sh <version>` |\
+| Redeploy on kind with the image already built (no build) | `k8s/07-redeploy.sh [--pull] [deployment]` |
 | Build / push the agent (`tinyolly/sre`) | `02-build-sre.sh <version>` then `03-push-sre.sh <version>` |\
 | Build / push everything | `02-build-all.sh <version>` then `03-push-all.sh <version>` |\
 
 Builds are native-architecture and uncached and tag `latest` plus the version; `DOCKER_HUB_ORG` overrides the organization. Publishing a GitHub release runs `.github/workflows/release.yml`, which runs `02-build-all.sh` and `03-push-all.sh` with the release tag. Details: [build/README.md](https://github.com/tinyolly/tinyolly/blob/main/build/README.md).
+
+### Redeploy on kind
+
+Pushing an image does not change a running kind cluster: it keeps the copy it already has (`imagePullPolicy: IfNotPresent`). `k8s/07-redeploy.sh` takes the image name from the deployment, loads your local copy into kind, restarts the deployment and waits until it is ready:
+
+```bash
+./k8s/07-redeploy.sh                  # the UI (tinyolly-ui)
+./k8s/07-redeploy.sh tinyolly-sre     # another deployment
+./k8s/07-redeploy.sh --pull           # docker pull first: the image was pushed from another machine
+```
+
+`--pull` replaces your local copy of that tag. The image must have the name the deployment uses, and the current kubectl context must be `kind-tinyolly`. Restarting the UI drops imported dashboards.
 
 ## Testing mesh features without Istio
 

@@ -85,6 +85,8 @@ The first run pulls images for a few minutes, then the service map fills in at h
 
 To send your own telemetry instead, point OTLP at `localhost:4317` (gRPC) or `localhost:4318` (HTTP) ([details](docs/send-telemetry.md)).
 
+After building a new image, `./k8s/07-redeploy.sh` puts it on the running cluster ([details](docs/development.md#redeploy-on-kind)).
+
 ## AI SRE agent
 
 The [AI SRE agent](docs/ai-sre.md) investigates incidents as they happen, using a model on your LAN, Claude or OpenAI.
