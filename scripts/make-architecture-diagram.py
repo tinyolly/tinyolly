@@ -39,17 +39,17 @@ BOXES = {
     "collector": (31, 41, 58, 58, "otel", "OTel Collector", [":4317 gRPC · :4318 HTTP", "OpAMP supervisor"], "otel", False),
     "receiver": (66, 41, 90, 58, "tiny", "OTLP Receiver", [":4343 gRPC", "traces · logs · metrics"], "tiny", False),
     "sqlite": (96, 41, 121, 58, "store", "SQLite", ["embedded", "30 min TTL", "768 MB cap on kind"], None, False),
-    "ui": (128, 31, 157, 76, "tiny", "Web UI + REST API", [":5005", "logs · metrics · traces", "dashboards · PromQL", "service map", "collector config"], "tiny", False),
+    "ui": (128, 31, 152.5, 74, "tiny", "Web UI + API", [":5005", "logs · metrics · traces", "dashboards · PromQL", "service map", "collector config"], "tiny", False),
     "opamp": (32, 28, 56, 37, "otel", "OpAMP Server", [":4320 WS · :4321 REST"], None, False),
     "clients": (32, 6, 56, 24, "agent", "AI assistants", ["Claude Code · Zed", "any MCP client"], None, False),
     "mcp": (66, 6, 90, 24, "mcp", "MCP Server", [":8765 · read-only", "tools · charts", "docs · skills"], "tiny", False),
     "sre": (105, 6, 137, 24, "mcp", "AI SRE Agent", ["detects · investigates", "proposes fixes", "console :7173"], "tiny", True),
-    "llm": (142, 6, 158, 24, "agent", "LLM", ["Ollama (LAN),", "Claude or", "OpenAI"], None, True),
+    "llm": (142, 6, 158, 24, "agent", "LLM", ["Ollama (LAN);", "SRE can use", "Claude/OpenAI"], None, True),
 }
 BOXES.update({  # the optional agentgateway add-on
     "bots": (32, 64, 56, 76, "agw", "AI agents", ["shopping bots"], None, True),
     "gateway": (66, 64, 90, 76, "agw", "agentgateway", ["LLM · MCP · HTTP", "gateway"], None, True),
-    "upstreams": (100, 64, 122, 76, "agw", "Upstreams", ["LLM · MCP tools", "demo shop"], None, True),
+    "upstreams": (100, 64, 122, 76, "agw", "Tools + shop", ["MCP tool server", "demo shop"], None, True),
 })
 # (points of the polyline, color, label, label position, both_ends)
 ARROWS = [
@@ -61,6 +61,7 @@ ARROWS = [
     ([(78, 64), (78, 58)], BLUE, "OTLP traces + metrics", (79.5, 61), False),
     ([(56, 70), (66, 70)], AGW, "", None, False),
     ([(90, 70), (100, 70)], AGW, "", None, False),
+    ([(78, 76), (78, 78.2), (155.5, 78.2), (155.5, 24)], AGW, "LLM calls", (141, 76.4), False),
     ([(44, 37), (44, 41)], AMBER, "OpAMP", (45.5, 39), True),
     ([(128, 34), (56, 34)], AMBER, "REST: collector config", (103, 35.7), False),
     ([(56, 15), (66, 15)], GREEN, "MCP", (61, 16.7), True),
