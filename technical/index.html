@@ -1374,7 +1374,7 @@
 <ul>
 <li><strong>Ingestion:</strong> OTLP/gRPC (primary) and OTLP/HTTP. The OpenTelemetry Collector's config is managed over OpAMP.</li>
 <li><strong>Storage:</strong> traces, logs and metrics in full OpenTelemetry format (resources, scopes, attributes) in embedded SQLite, compressed with ZSTD and msgpack, in WAL mode so reads continue during writes.</li>
-<li><strong>Retention:</strong> records expire after 30 minutes (<code>SQLITE_TTL_SECONDS</code>) and the database is capped at 256 MB (<code>MAX_DB_SIZE_MB</code>, oldest evicted first). Metric samples keep their own share of that cap (<code>METRICS_SIZE_SHARE</code>, default 0.25), so heavy trace traffic does not evict metric history. Data survives restarts until it expires.</li>
+<li><strong>Retention:</strong> records expire after 30 minutes (<code>SQLITE_TTL_SECONDS</code>) and the database is capped at 256 MB by default; the kind deployment sets 768 MB (<code>MAX_DB_SIZE_MB</code>, oldest evicted first). Metric samples keep their own share of that cap (<code>METRICS_SIZE_SHARE</code>, default 0.25), so heavy trace traffic does not evict metric history. Data survives restarts until it expires.</li>
 <li><strong>Correlation:</strong> traces, spans, logs and metrics linked by trace and span IDs; <a href="../CARDINALITY-PROTECTION/">cardinality protection</a> stops metric explosions.</li>
 <li><strong>REST API:</strong> OpenTelemetry-formatted JSON (<a href="../api/">REST API</a>).</li>
 </ul>
