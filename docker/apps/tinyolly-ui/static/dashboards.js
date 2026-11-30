@@ -59,7 +59,7 @@ function choose(select, value, label) {
 async function showList(selectId) {
     const list = await request(API);
     const select = byId('dash-select');
-    select.replaceChildren(...list.map(d => new Option(d.title, d.id)));
+    select.replaceChildren(...list.map(d => new Option(d.builtin ? `${d.title} (built-in)` : d.title, d.id)));
     const wanted = [selectId, recall('current')].find(id => list.some(d => d.id === id)) || list[0]?.id;
     for (const id of ['dash-export', 'dash-delete', 'dash-select', 'dash-range', 'dash-refresh', 'dash-reload']) {
         byId(id).hidden = !list.length;
@@ -68,7 +68,7 @@ async function showList(selectId) {
         model = null;
         byId('dash-variables').replaceChildren();
         byId('dash-sections').replaceChildren(element('p', 'dash-reason',
-            'No dashboards loaded. Import a Grafana dashboard JSON; it is kept until TinyOlly restarts. Only time series panels and rows are drawn.'));
+            'No dashboards. Import a Grafana dashboard JSON; it is kept until TinyOlly restarts.'));
         return;
     }
     select.value = wanted;
@@ -84,6 +84,7 @@ async function open(id) {
     collapsed.clear();
     model.sections.forEach((s, i) => { if (s.collapsed) collapsed.add(i); });
     byId('dash-export').href = `${API}/${id}/export`;
+    byId('dash-delete').hidden = model.builtin;
     choose(byId('dash-range'), model.time, `Last ${model.time} s`);
     choose(byId('dash-refresh'), model.refresh, `Every ${model.refresh} s`);
     byId('dash-variables').replaceChildren();
@@ -127,7 +128,7 @@ async function refresh() {
     } catch (error) {
         if (error.status === 404) {  // TinyOlly restarted and no longer has it
             await showList();
-            message('TinyOlly restarted: import the dashboard again.', true);
+            message('TinyOlly restarted: import that dashboard again.', true);
         } else if (error.name !== 'AbortError') message(error.message, true);
     } finally {
         if (loading === controller) loading = null;

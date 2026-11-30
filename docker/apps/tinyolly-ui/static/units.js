@@ -9,7 +9,7 @@ function plain(value) {
     return String(Number(value.toPrecision(3)));
 }
 
-const KNOWN = new Set(['', 'none', 'short', 'reqps', 'bytes', 's', 'currencyUSD', 'tps']);
+const KNOWN = new Set(['', 'none', 'short', 'reqps', 'bytes', 's', 'ms', 'currencyUSD', 'tps']);
 
 export function knownUnit(unit) {
     return KNOWN.has(unit);
@@ -30,6 +30,8 @@ export function formatUnit(value, unit) {
             }
             return `${Number(value.toFixed(size < 10 ? 2 : 0))} B`;  // 1023 stays 1023
         }
+        case 'ms':
+            return formatUnit(value / 1000, 's');
         case 's': {
             if (value === 0) return '0 s';
             const size = Math.abs(value);

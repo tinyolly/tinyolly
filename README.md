@@ -20,7 +20,7 @@
 TinyOlly is an observability tool that runs on your Mac. It speaks OTLP natively; no cloud, no accounts.
 
 - **Everything correlated:** service catalog with RED metrics, service map, trace waterfalls with their logs, metrics explorer with [cardinality protection](docs/CARDINALITY-PROTECTION.md).
-- **PromQL queries:** a [subset of PromQL](docs/promql.md) over stored metrics, with graphs, autocomplete and samples in the Metrics tab, a Prometheus-style query API, and import of Grafana time series dashboards. No Prometheus or Grafana server.
+- **PromQL queries:** a [subset of PromQL](docs/promql.md) over stored metrics, with graphs, autocomplete and samples in the Metrics tab, a Prometheus-style query API, and Grafana-style time series dashboards: [two built in](dashboards/) (service RED and OTel Collector), plus your own imports. No Prometheus or Grafana server.
 - **Collector control:** apply [collector presets](docs/collector-presets.md) (tail sampling, PII redaction, enrichment) from the UI over OpAMP.
 - **Local and bounded:** SQLite with a 30-minute TTL and a 256 MB cap.
 - **Also:** [Istio ambient](docs/istio.md), a [REST API](docs/api.md), and an AI layer on top ([MCP](#ask-an-ai-about-your-telemetry-mcp), [AI SRE](docs/ai-sre.md)).

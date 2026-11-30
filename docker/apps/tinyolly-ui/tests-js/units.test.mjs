@@ -10,6 +10,7 @@ const cases = {
         [1024 ** 4, '1 TiB'], [-2048, '-2 KiB'], [1000, '1000 B']],
     s: [[0, '0 s'], [2e-9, '2 ns'], [3.5e-6, '3.5 µs'], [0.25, '250 ms'], [1.5, '1.5 s'], [90, '1.5 min'], [5400, '1.5 h'],
         [-0.002, '-2 ms']],
+    ms: [[0, '0 s'], [0.002, '2 µs'], [250, '250 ms'], [1500, '1.5 s'], [90000, '1.5 min']],
     currencyUSD: [[0, '$0'], [12.5, '$12.50'], [0.01, '$0.01'], [0.000123, '$0.00012'], [-1.5, '-$1.50'], [1234567, '$1.23M'], [2500, '$2.5k']],
 };
 
@@ -29,6 +30,6 @@ test('non-finite values keep their names in any unit', () => {
 
 test('empty, short and unknown units are plain numbers', () => {
     for (const unit of ['', undefined, 'short', 'furlongs']) assert.equal(formatUnit(1500, unit), '1.5k');
-    for (const unit of ['', 'none', 'short', 'reqps', 'bytes', 's', 'currencyUSD', 'tps']) assert.ok(knownUnit(unit), unit);
+    for (const unit of ['', 'none', 'short', 'reqps', 'bytes', 's', 'ms', 'currencyUSD', 'tps']) assert.ok(knownUnit(unit), unit);
     assert.ok(!knownUnit('furlongs') && !knownUnit('toString'));
 });

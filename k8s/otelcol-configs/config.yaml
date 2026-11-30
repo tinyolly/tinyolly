@@ -74,6 +74,18 @@ data:
 
     service:
       extensions: [opamp]
+      # The collector's own metrics (otelcol_*), sent straight to TinyOlly so they arrive even when a pipeline is broken.
+      # They feed the built-in "OTel Collector" dashboard.
+      telemetry:
+        metrics:
+          level: normal
+          readers:
+            - periodic:
+                interval: 10000
+                exporter:
+                  otlp:
+                    protocol: grpc
+                    endpoint: http://tinyolly-otlp-receiver:4343
       pipelines:
         traces:
           receivers: [otlp]

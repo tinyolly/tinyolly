@@ -48,6 +48,7 @@ SHOTS = [
     ("ui-promql-table", "promql", "table"),
     ("ui-promql-samples", "promql", "samples"),
     ("ui-promql-dashboard", "promql", "dashboard"),
+    ("ui-promql-collector", "promql", "collector"),
     ("mesh-service-map", "mcp", ("chart_service_map", {})),
     ("mesh-map-diff", "mcp", ("chart_map_diff", {"minutes": 30, "window_seconds": 60})),
     ("mesh-trace-path", "mcp", ("chart_trace_path", {"trace_id": TRACE_ID})),

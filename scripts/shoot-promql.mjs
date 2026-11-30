@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Screenshot the Metrics tab's PromQL box, or the Dashboards tab showing docs/assets/promql-example-dashboard.json
-// (imported for the shot and deleted again). Needs Node 22+ (built-in WebSocket) and Chrome (or CHROME=...).
-//   scripts/shoot-promql.mjs <graph|table|samples|dashboard> <out.png> [http://localhost:5005]
+// Screenshot the Metrics tab's PromQL box, or the Dashboards tab showing the built-in
+// TinyOlly RED dashboard ("collector": the built-in OTel Collector one, over the last 5 minutes). Needs Node 22+ (built-in WebSocket) and Chrome (or CHROME=...).
+//   scripts/shoot-promql.mjs <graph|table|samples|dashboard|collector> <out.png> [http://localhost:5005]
 // Called by scripts/make-doc-images.py. The graph and table need the agentgateway or OpenTelemetry demo's metrics.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,18 +13,12 @@ const QUERIES = {
     graph: 'sum by (gen_ai_token_type) (rate(agentgateway_gen_ai_client_token_usage_sum[5m]))',
     table: 'histogram_quantile(0.95, sum by (le, service_name) (rate(traces_span_metrics_duration_bucket[5m])))',
 };
-if (!out || !(['samples', 'dashboard'].includes(mode) || mode in QUERIES)) {
-    console.error('usage: shoot-promql.mjs <graph|table|samples|dashboard> <out.png> [ui url]');
+if (!out || !(['samples', 'dashboard', 'collector'].includes(mode) || mode in QUERIES)) {
+    console.error('usage: shoot-promql.mjs <graph|table|samples|dashboard|collector> <out.png> [ui url]');
     process.exit(2);
 }
 
-let imported = null;
-if (mode === 'dashboard') {
-    const body = readFileSync(new URL('../docs/assets/promql-example-dashboard.json', import.meta.url), 'utf8');
-    const reply = await fetch(`${ui}/api/dashboards`, { method: 'POST', body });
-    if (!reply.ok) throw new Error(`import failed: HTTP ${reply.status}`);
-    imported = (await reply.json()).id;
-}
+const dashboard = { dashboard: 'builtin-tinyolly-red', collector: 'builtin-otel-collector' }[mode] ?? null;
 
 const profile = mkdtempSync(join(tmpdir(), 'promql-shot-'));
 const chrome = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -47,12 +41,15 @@ try {
 
     await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 900, deviceScaleFactor: 2, mobile: false });
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-    const stored = imported ? `localStorage.setItem('tinyolly-dash-current', '"${imported}"');` : '';
+    const stored = dashboard ? `localStorage.setItem('tinyolly-dash-current', '"${dashboard}"');` : '';
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('tinyolly-theme','light');${stored}` });
-    await send('Page.navigate', { url: `${ui}/?tab=${imported ? 'dashboards' : 'metrics'}` });
+    await send('Page.navigate', { url: `${ui}/?tab=${dashboard ? 'dashboards' : 'metrics'}` });
     await sleep(4000);
-    if (!imported) await value(`document.querySelector('.explore').open = true`);
-    if (mode === 'dashboard') {
+    if (!dashboard) await value(`document.querySelector('.explore').open = true`);
+    if (dashboard) {
+        if (mode === 'collector') {
+            await value(`(() => { const r = document.getElementById('dash-range'); r.value = '300'; r.dispatchEvent(new Event('change')); })()`);
+        }
         await sleep(4000);
     } else if (mode === 'samples') {
         await value(`window.showExploreExamples()`);
@@ -65,10 +62,10 @@ try {
     if (mode in QUERIES && !await value(`!!document.querySelector('.ts-chart, .explore-table td')`)) {
         throw new Error(`no result: ${await value(`document.getElementById('explore-message').textContent`)}`);
     }
-    if (imported && !await value(`!!document.querySelector('.dash-panel .ts-chart')`)) {
+    if (dashboard && !await value(`!!document.querySelector('.dash-panel .ts-chart')`)) {
         throw new Error(`no chart drawn: ${await value(`document.getElementById('dashboards-content').innerText.slice(0, 300)`)}`);
     }
-    const clip = await value(imported ? `(() => {
+    const clip = await value(dashboard ? `(() => {
         const box = document.getElementById('dashboards-content').getBoundingClientRect();
         return { x: box.x - 8, y: box.y + scrollY - 8, width: box.width + 16, height: box.height + 16 };
     })()` : `(() => {
@@ -81,7 +78,6 @@ try {
     writeFileSync(out, Buffer.from(shot.result.data, 'base64'));
     ws.close();
 } finally {
-    if (imported) await fetch(`${ui}/api/dashboards/${imported}`, { method: 'DELETE' });
     chrome.kill();
     await sleep(500);
     rmSync(profile, { recursive: true, force: true });

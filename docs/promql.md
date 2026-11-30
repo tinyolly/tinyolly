@@ -25,14 +25,23 @@ With the box empty (or from **Examples**), a list of sample queries opens. Arrow
 
 ## Dashboards
 
-The **Dashboards** tab draws imported Grafana dashboard JSON with TinyOlly's own grid and charts. Choose **Import JSON** and pick a file (1 MB at most), for example [our example dashboard](assets/promql-example-dashboard.json) or the one shipped in the agentgateway Helm chart.
+The **Dashboards** tab draws Grafana dashboard JSON with TinyOlly's own grid and charts. Two are built in. To add your own, choose **Import JSON** and pick a file (1 MB at most), for example the one shipped in the agentgateway Helm chart.
+
+### Built in
+
+These are the files in the repository's `dashboards/` folder. They are always listed and cannot be deleted.
+
+- **TinyOlly RED** (`tinyolly-red.json`): requests, errors and duration per service, from the span metrics TinyOlly's collector derives from traces. Server and consumer spans only. Each panel draws the first 8 services by name; pick services in the variable to see others.
+- **OTel Collector** (`otel-collector.json`): what TinyOlly's collector accepts, sends, refuses and queues, plus its CPU, memory and uptime. It reads the collector's own `otelcol_*` metrics, which the default collector config sends every 10 seconds.
+
+[![The built-in OTel Collector dashboard](images/ui-promql-collector.png)](images/full/ui-promql-collector.png)
 
 [![An imported dashboard in the Dashboards tab](images/ui-promql-dashboard.png)](images/full/ui-promql-dashboard.png)
 
 | Part | Support |
 |---|---|
 | Panels | `timeseries`, laid out by `gridPos`, and `row` (collapsible) |
-| Units | `reqps`, `tps`, `bytes`, `s`, `currencyUSD`, none; others show as plain numbers |
+| Units | `reqps`, `tps`, `bytes`, `s`, `ms`, `currencyUSD`, none; others show as plain numbers |
 | Legends | `{{label}}` templates; up to 8 series are drawn per panel |
 | Variables | `query` variables using `label_values(...)` or `query_result(...)` with a regex, multi-value and All; `datasource` is ignored |
 | Macros | `$name`, `$__rate_interval`, `$__interval`, `$__range` |
@@ -40,9 +49,17 @@ The **Dashboards** tab draws imported Grafana dashboard JSON with TinyOlly's own
 
 A panel that cannot be shown says why: an unsupported panel type, transformations or field overrides, an unsupported query, a variable with no values, or a metric that is not stored. There is no dashboard editor; **Export** downloads the JSON you imported.
 
-The agentgateway dashboard takes its variables from `agentgateway_build_info`. If your collector filters that metric out, every panel that uses a variable reports that the variable has no values.
+### agentgateway
 
-Dashboards are held in memory, not saved: they last until TinyOlly restarts (including a rebuild of the UI), then you import them again. Up to 20 can be loaded. The JSON is treated as untrusted: its text is only ever displayed as text, and nothing it names is fetched.
+The agentgateway dashboard needs more than a default scrape setup may forward:
+
+- **`agentgateway_build_info`** supplies its variables. The OpenTelemetry Prometheus receiver renames this info metric to `agentgateway_build`, so rename it back in the collector.
+- **A `gateway_networking_k8s_io_gateway_name` label** on the scraped series, copied from the pod label.
+- **The `xds`, `cgroup`, `process`, `tokio` and `request_duration` families** if your collector filters by name.
+
+Its CPU and Memory panels use container metrics that TinyOlly's setup does not collect. Cost, time-to-first-token, per-token and inter-chunk panels stay empty unless the gateway emits those metrics, which needs a cost catalog and streaming requests. Each such panel names the metric that is not stored.
+
+Imported dashboards are held in memory, not saved: they last until TinyOlly restarts (including a rebuild of the UI), then you import them again. Up to 20 can be loaded. The JSON is treated as untrusted: its text is only ever displayed as text, and nothing it names is fetched.
 
 ## What is supported
 

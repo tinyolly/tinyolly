@@ -27,6 +27,7 @@ COPY apps/${APP_DIR}/models.py .
 COPY apps/${APP_DIR}/app/ app/
 COPY apps/${APP_DIR}/templates/ templates/
 COPY apps/${APP_DIR}/static/ static/
+COPY apps/${APP_DIR}/dashboards/ dashboards/
 
 # Expose port
 EXPOSE 5002

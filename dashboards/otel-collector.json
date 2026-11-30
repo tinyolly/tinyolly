@@ -1,0 +1,389 @@
+{
+  "title": "OTel Collector",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Received",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Spans accepted per second",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (receiver, transport) (rate(otelcol_receiver_accepted_spans[$__rate_interval]))",
+          "legendFormat": "{{receiver}} {{transport}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Metric points accepted per second",
+      "description": "",
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (receiver, transport) (rate(otelcol_receiver_accepted_metric_points[$__rate_interval]))",
+          "legendFormat": "{{receiver}} {{transport}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Log records accepted per second",
+      "description": "",
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (receiver, transport) (rate(otelcol_receiver_accepted_log_records[$__rate_interval]))",
+          "legendFormat": "{{receiver}} {{transport}}"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Exported",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Spans sent per second",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (exporter) (rate(otelcol_exporter_sent_spans[$__rate_interval]))",
+          "legendFormat": "{{exporter}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Metric points sent per second",
+      "description": "",
+      "gridPos": {
+        "x": 8,
+        "y": 10,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (exporter) (rate(otelcol_exporter_sent_metric_points[$__rate_interval]))",
+          "legendFormat": "{{exporter}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Log records sent per second",
+      "description": "",
+      "gridPos": {
+        "x": 16,
+        "y": 10,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (exporter) (rate(otelcol_exporter_sent_log_records[$__rate_interval]))",
+          "legendFormat": "{{exporter}}"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Problems",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Spans refused or failed per second",
+      "description": "Refused: pushed back to the sender, for example by the memory limiter. Failed: errors on receipt. Zero is healthy.",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (receiver) (rate(otelcol_receiver_refused_spans[$__rate_interval]))",
+          "legendFormat": "refused {{receiver}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (receiver) (rate(otelcol_receiver_failed_spans[$__rate_interval]))",
+          "legendFormat": "failed {{receiver}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Metric points refused or failed per second",
+      "description": "Refused: pushed back to the sender, for example by the memory limiter. Failed: errors on receipt. Zero is healthy.",
+      "gridPos": {
+        "x": 8,
+        "y": 19,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (receiver) (rate(otelcol_receiver_refused_metric_points[$__rate_interval]))",
+          "legendFormat": "refused {{receiver}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (receiver) (rate(otelcol_receiver_failed_metric_points[$__rate_interval]))",
+          "legendFormat": "failed {{receiver}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Log records refused or failed per second",
+      "description": "Refused: pushed back to the sender, for example by the memory limiter. Failed: errors on receipt. Zero is healthy.",
+      "gridPos": {
+        "x": 16,
+        "y": 19,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (receiver) (rate(otelcol_receiver_refused_log_records[$__rate_interval]))",
+          "legendFormat": "refused {{receiver}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (receiver) (rate(otelcol_receiver_failed_log_records[$__rate_interval]))",
+          "legendFormat": "failed {{receiver}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Exporter queue",
+      "description": "Batches waiting to be sent. A queue that keeps growing means the backend is not keeping up.",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (exporter, data_type) (otelcol_exporter_queue_size)",
+          "legendFormat": "{{exporter}} {{data_type}}"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Process",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU cores used",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(otelcol_process_cpu_seconds[$__rate_interval])",
+          "legendFormat": "cores"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Memory",
+      "description": "",
+      "gridPos": {
+        "x": 8,
+        "y": 36,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "otelcol_process_memory_rss",
+          "legendFormat": "resident"
+        },
+        {
+          "refId": "B",
+          "expr": "otelcol_process_runtime_heap_alloc_bytes",
+          "legendFormat": "heap"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Uptime",
+      "description": "A drop to zero is a restart.",
+      "gridPos": {
+        "x": 16,
+        "y": 36,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "otelcol_process_uptime",
+          "legendFormat": "uptime"
+        }
+      ]
+    }
+  ]
+}
