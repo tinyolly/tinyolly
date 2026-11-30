@@ -1370,11 +1370,10 @@
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>./k8s/06-rebuild+deploy-sre.sh<span class="w"> </span>--build<span class="w">                               </span><span class="c1"># AI SRE Agent</span>
 </code></pre></div>
 <h2 id="remove">Remove</h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>./k8s-otel-demo/02-cleanup-otel-demo-helm.sh<span class="w">   </span><span class="c1"># the demo only</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>./k8s/03-cleanup.sh<span class="w">                            </span><span class="c1"># TinyOlly</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>kind<span class="w"> </span>delete<span class="w"> </span>cluster<span class="w"> </span>--name<span class="w"> </span>tinyolly<span class="w">            </span><span class="c1"># the cluster</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>colima<span class="w"> </span>stop<span class="w"> </span>-p<span class="w"> </span>tinyolly<span class="w">                        </span><span class="c1"># the VM</span>
+<p>Standard teardown: delete the VM and its data disk (cluster, images and stored telemetry are lost; the next install pulls current images).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>./scripts/teardown.sh<span class="w"> </span>--purge<span class="w">     </span><span class="c1"># prints the plan and asks first</span>
 </code></pre></div>
+<p>Removing only part of it: <a href="../development/#tear-everything-down">partial teardown</a>.</p>
 <h2 id="ports">Ports</h2>
 <table>
 <thead>
@@ -1450,6 +1449,7 @@
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>kubectl<span class="w"> </span>logs<span class="w"> </span>deploy/load-generator<span class="w"> </span>--tail<span class="w"> </span><span class="m">20</span>
 </code></pre></div>
 <p><strong>Port already in use:</strong> the cluster needs 4317, 4318, 5001, 5005, 8765 and 19291 on your Mac.</p>
+<p><strong><code>failed to connect to the docker API at unix://.../docker.sock</code>:</strong> the <code>colima-tinyolly</code> docker context points at an old socket path, usually because <code>COLIMA_HOME</code> changed or names a missing directory (Colima then uses <code>~/.colima</code>). Run <code>./scripts/colima-up.sh</code>; the deploy scripts repair this too. Then drop any stale <code>export COLIMA_HOME=...</code> from your shell profile.</p>
 <p><strong>VM creation hangs:</strong> the VM disk is in <code>${COLIMA_HOME:-~/.colima}</code>; keep it on an APFS disk.</p>
 <h2 id="manifests">Manifests</h2>
 <p>The manifests are in <code>k8s/</code> and pull images from Docker Hub. <code>02-deploy-tinyolly.sh</code> is the normal way to apply them; by hand:</p>
