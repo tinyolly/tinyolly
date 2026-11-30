@@ -13,7 +13,8 @@ or, where a width is needed, <a href="../images/full/<name>.png"><img src="../im
 Prefixes: Zensical/MkDocs rewrites markdown links itself, so markdown in docs/*.md uses `images/`; raw HTML is not
 rewritten and pages are served at /<page>/, so HTML there uses `../images/` (docs/index.md: `images/`). README.md
 uses `docs/images/` for both.
-Sources: "ui" shots are headless Chrome screenshots of a TinyOlly tab; "mcp" shots are the PNGs the
+Sources: "ui" shots are headless Chrome screenshots of a TinyOlly tab; "promql" shots drive the Metrics tab's query box
+(scripts/shoot-promql.mjs, needs Node 22+); "mcp" shots are the PNGs the
 MCP chart tools return. Needs macOS Chrome (or CHROME=...) and Pillow or macOS sips for resizing.
 """
 import argparse
@@ -43,6 +44,10 @@ SHOTS = [
     ("ui-service-catalog", "ui", "catalog"),
     ("ui-service-map", "ui", "map"),
     ("ui-collector", "ui", "collector"),
+    ("ui-promql-graph", "promql", "graph"),
+    ("ui-promql-table", "promql", "table"),
+    ("ui-promql-samples", "promql", "samples"),
+    ("ui-promql-dashboard", "promql", "dashboard"),
     ("mesh-service-map", "mcp", ("chart_service_map", {})),
     ("mesh-map-diff", "mcp", ("chart_map_diff", {"minutes": 30, "window_seconds": 60})),
     ("mesh-trace-path", "mcp", ("chart_trace_path", {"trace_id": TRACE_ID})),
@@ -94,6 +99,17 @@ def shoot_ui(name, tab, ui):
     if not tmp.exists():
         raise RuntimeError(f"Chrome produced no screenshot for {tab}")
     write_pair(name, tmp.read_bytes())
+
+
+def shoot_promql(name, mode, ui):
+    import tempfile
+    with tempfile.TemporaryDirectory() as folder:
+        tmp = Path(folder) / f"{name}.png"
+        done = subprocess.run(["node", str(HERE / "shoot-promql.mjs"), mode, str(tmp), ui],
+                              capture_output=True, text=True, timeout=90)
+        if not tmp.exists():
+            raise RuntimeError(done.stderr.strip()[-300:] or "no screenshot")
+        write_pair(name, tmp.read_bytes())
 
 
 def shoot_mcp(name, spec, client):
@@ -172,6 +188,8 @@ def main():
         try:
             if kind == "ui":
                 shoot_ui(name, spec, args.ui)
+            elif kind == "promql":
+                shoot_promql(name, spec, args.ui)
             else:
                 client = client or MCPClient(args.mcp)
                 shoot_mcp(name, spec, client)

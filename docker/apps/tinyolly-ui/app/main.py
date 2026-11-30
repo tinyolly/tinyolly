@@ -14,7 +14,7 @@ from .core.logging import setup_logging
 from .core.middleware import setup_middleware
 from .core.telemetry import setup_telemetry
 from .dependencies import get_storage
-from .routers import admin, ingest, opamp, query, services, system
+from .routers import admin, dashboards, ingest, opamp, promql, query, services, system
 from .routers.system import set_templates
 
 # Install uvloop policy for faster event loop
@@ -120,6 +120,8 @@ compatibility with OTLP exporters and OpenTelemetry SDKs.
     # Register routers
     app.include_router(ingest.router)
     app.include_router(query.router)
+    app.include_router(promql.router)
+    app.include_router(dashboards.router)
     app.include_router(services.router)
     app.include_router(admin.router)
     app.include_router(system.router)

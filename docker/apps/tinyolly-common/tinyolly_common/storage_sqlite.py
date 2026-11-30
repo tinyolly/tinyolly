@@ -12,7 +12,7 @@ import json
 import sqlite3
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional
 
 import aiosqlite
 import msgpack
@@ -22,6 +22,7 @@ from .storage_common import (
     MAX_DB_SIZE_MB,
     MAX_METRIC_CARDINALITY,
     MAX_PAGE_COUNT,
+    METRICS_SIZE_SHARE,
     SQLITE_DB_PATH,
     SQLITE_PAGE_SIZE,
     TTL_SECONDS,
@@ -464,36 +465,46 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
 
         return page_count * page_size
 
-    async def _trim_table_oldest(self, conn: aiosqlite.Connection, table: str, ts_col: str, batch_size: int = 1000) -> int:
-        """Delete the oldest rows of one table: at most batch_size, and at most ~5% of the table per call.
+    async def _trim_table_oldest(self, conn: aiosqlite.Connection, table: str, ts_col: str) -> int:
+        """Delete the oldest ~5% of one table.
 
-        A fixed batch of 1000 emptied any table holding 1000 rows or fewer in a single step, wiping all
-        retained data of that kind even when only a little space needed to be freed.
+        Every table loses the same fraction: a fixed per-call row limit protected large tables and emptied
+        small ones. A fraction (not a fixed batch) also never wipes a small table in a single step.
         """
         async with conn.execute(f"SELECT COUNT(*) FROM {table}") as cur:
             row_count = int((await cur.fetchone())[0])
         if row_count == 0:
             return 0
-        limit = max(1, min(batch_size, row_count // 20))
+        limit = max(1, row_count // 20)
         sql = f"DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM {table} ORDER BY {ts_col} ASC LIMIT ?)"
         cur = await conn.execute(sql, (limit,))
         return cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
 
+    async def _metric_bytes(self, conn: aiosqlite.Connection) -> int:
+        total = 0
+        for table in ("metrics_series", "metrics_exemplars"):
+            async with conn.execute(f"SELECT TOTAL(LENGTH(data)) FROM {table}") as cur:
+                total += int((await cur.fetchone())[0])
+        return total
+
     async def _enforce_size_bounds(self, conn: aiosqlite.Connection) -> None:
         high_water = int(self.max_db_size_bytes * 0.9)
         low_water = int(self.max_db_size_bytes * 0.8)
-        current_size = await self._get_db_size(conn)
 
-        if current_size <= high_water:
+        if await self._get_db_size(conn) <= high_water:
             return
 
-        trim_plan: List[Tuple[str, str]] = [
-            ("metrics_series", "ts"),
-            ("metrics_exemplars", "ts"),
-            ("metrics_resources", "expires_at"),
-            ("metrics_attributes", "expires_at"),
-            ("metrics_meta", "expires_at"),
-            ("metrics_names", "expires_at"),
+        # Metrics are small but need their history, so they are trimmed only when over their own share.
+        metric_budget = int(self.max_db_size_bytes * METRICS_SIZE_SHARE)
+        metric_plan = [("metrics_series", "ts"), ("metrics_exemplars", "ts")]
+        for _ in range(60):
+            if await self._metric_bytes(conn) <= metric_budget:
+                break
+            for table, ts_col in metric_plan:
+                await self._trim_table_oldest(conn, table, ts_col)
+            await conn.commit()
+
+        other_plan = [
             ("spans", "start_time"),
             ("span_index", "ts"),
             ("trace_spans", "start_time"),
@@ -503,23 +514,26 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
             ("trace_logs", "ts"),
             ("kv", "expires_at"),
         ]
-
-        attempts = 0
-        while current_size > low_water and attempts < 30:
-            deleted_any = False
-            for table, ts_col in trim_plan:
-                deleted = await self._trim_table_oldest(conn, table, ts_col)
-                if deleted > 0:
-                    deleted_any = True
-                    await conn.commit()
-                    current_size = await self._get_db_size(conn)
-                    if current_size <= low_water:
+        # Last resort, when everything else is empty and the database is still too large.
+        last_resort = metric_plan + [
+            ("metrics_resources", "expires_at"),
+            ("metrics_attributes", "expires_at"),
+            ("metrics_meta", "expires_at"),
+            ("metrics_names", "expires_at"),
+        ]
+        for plan in (other_plan, last_resort):
+            for _ in range(60):
+                deleted_any = False
+                for table, ts_col in plan:
+                    if await self._get_db_size(conn) <= low_water:
                         return
-
-            if not deleted_any:
-                break
-
-            attempts += 1
+                    if await self._trim_table_oldest(conn, table, ts_col):
+                        deleted_any = True
+                        await conn.commit()
+                if not deleted_any:
+                    break
+            else:
+                return  # still shrinking; continue on the next cleanup cycle
 
     async def is_connected(self) -> bool:
         try:

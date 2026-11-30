@@ -19,7 +19,9 @@ Open [http://localhost:5005](http://localhost:5005).
   <a href="../images/full/ui-logs.png"><img src="../images/ui-logs.png" alt="Logs View" width="700"></a>
 </div>
 
-**Metrics:** every metric with charts and cardinality.
+**Metrics:** every metric with charts and cardinality, plus a [PromQL query box](promql.md).
+
+**Dashboards:** imported Grafana [time series dashboards](promql.md#dashboards).
 
 <div align="center">
   <a href="../images/full/ui-metrics.png"><img src="../images/ui-metrics.png" alt="Metrics View" width="700"></a>

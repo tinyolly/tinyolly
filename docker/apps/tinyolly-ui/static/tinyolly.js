@@ -18,6 +18,7 @@ import { clearSpanFilter, filterSpans } from './spans.js';
 import { filterMetrics } from './metrics.js';
 
 import { debounce } from './utils.js';
+import { initExplore, runExploreQuery, setExploreView, showExploreExamples } from './explore.js';
 
 // Expose functions globally for HTML onclick handlers
 window.switchTab = switchTab;
@@ -40,6 +41,9 @@ window.clearTraceFilter = clearTraceFilter;
 window.clearSpanFilter = clearSpanFilter;
 window.filterSpans = filterSpans;
 window.filterTraces = filterTraces;
+window.runExploreQuery = runExploreQuery;
+window.setExploreView = setExploreView;
+window.showExploreExamples = showExploreExamples;
 
 // Global error handler
 window.onerror = function (message, source, lineno, colno, error) {
@@ -55,6 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Tab initialization now handles URL parameters internally
         initTabs();
+        initExplore();
         loadStats();
 
         // Attach log search event listener with debounce

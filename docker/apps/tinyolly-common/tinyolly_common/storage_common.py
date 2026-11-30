@@ -18,6 +18,8 @@ SERVICE_VIEW_CACHE_TTL = int(os.getenv("SERVICE_VIEW_CACHE_TTL", "20"))
 SERVICE_SNAPSHOT_TTL_SECONDS = int(os.getenv("SERVICE_SNAPSHOT_TTL_SECONDS", "3600"))
 SERVICE_RESET_TTL_SECONDS = int(os.getenv("SERVICE_RESET_TTL_SECONDS", "86400"))
 MAX_DB_SIZE_MB = int(os.getenv("MAX_DB_SIZE_MB", "256"))
+# Share of the size cap reserved for metric samples, so high-volume spans cannot evict metric history.
+METRICS_SIZE_SHARE = float(os.getenv("METRICS_SIZE_SHARE", "0.25"))
 SQLITE_PAGE_SIZE = 4096
 MAX_PAGE_COUNT = max((MAX_DB_SIZE_MB * 1024 * 1024) // SQLITE_PAGE_SIZE, 1)
 

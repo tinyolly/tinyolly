@@ -52,6 +52,10 @@ All endpoints return data in standard OpenTelemetry format, ensuring compatibili
 
 ---
 
+## PromQL query API
+
+`/api/v1/query`, `/api/v1/query_range` and `/api/v1/label/{name}/values` answer a subset of PromQL in the Prometheus response shape. See [PromQL Queries](promql.md).
+
 ## Common API Workflows
 
 ### 1. Get All Recent Traces
@@ -485,7 +489,7 @@ openapi-generator-cli generate \
 
 TinyOlly is designed for local development:
 
-- **Retention**: records expire after 30 minutes by default (`SQLITE_TTL_SECONDS`), and the SQLite database is capped at 256 MB (`MAX_DB_SIZE_MB`); the oldest records are evicted first when it fills.
+- **Retention**: records expire after 30 minutes by default (`SQLITE_TTL_SECONDS`), and the SQLite database is capped at 256 MB (`MAX_DB_SIZE_MB`); the oldest records are evicted first when it fills. Metric samples are evicted only once they exceed their share of the cap (`METRICS_SIZE_SHARE`, default 0.25).
 - **Cardinality protection** limits unique metric names to 1000 (`MAX_METRIC_CARDINALITY`).
 - **Request size**: OTLP ingest bodies and gRPC messages are size-capped so a runaway exporter cannot fill the database; very large single batches may need the caps raised (see the receiver's `GRPC_MAX_MESSAGE_BYTES`).
 - **List endpoints** accept `limit` (max 5000).

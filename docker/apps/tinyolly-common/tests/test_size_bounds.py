@@ -105,3 +105,75 @@ async def test_trim_keeps_recent_data_and_stops_below_the_cap(tmp_path):
 
     assert after <= high_water, f"trim must get under the high-water mark: {after} > {high_water}"
     assert remaining >= total * 0.3, f"trim must keep a good share of the data, not wipe it: {remaining}/{total} spans left"
+
+
+def _metric(i, pad):
+    return {"name": "m", "type": "gauge", "value": i, "timestamp": time.time() + i / 1000, "attributes": {"pad": pad}}
+
+
+async def _count(s, table):
+    conn = await s._connect()
+    try:
+        async with conn.execute(f"SELECT COUNT(*) FROM {table}") as cur:
+            return (await cur.fetchone())[0]
+    finally:
+        await conn.close()
+
+
+async def _live_size(s):
+    conn = await s._connect()
+    try:
+        return await s._get_db_size(conn)
+    finally:
+        await conn.close()
+
+
+@pytest.mark.asyncio
+async def test_spans_filling_the_db_do_not_evict_metrics_within_their_share(tmp_path):
+    s = StorageSQLite(db_path=str(tmp_path / "t.db"), ttl=3600)
+    await s.store_metrics([_metric(i, "x") for i in range(200)])
+    for batch in range(5):
+        await s.store_spans([_span(batch * 100 + i, os.urandom(4000).hex()) for i in range(100)])
+    s.max_db_size_bytes = int(await _live_size(s) * 0.6)
+
+    await s._cleanup_expired_and_trim()
+
+    assert await _count(s, "metrics_series") == 200
+    assert await _live_size(s) <= int(s.max_db_size_bytes * 0.9)
+
+
+@pytest.mark.asyncio
+async def test_metrics_over_their_share_are_trimmed_oldest_first(tmp_path):
+    s = StorageSQLite(db_path=str(tmp_path / "t.db"), ttl=3600)
+    await s.store_spans([_span(i, "x") for i in range(50)])
+    pad = os.urandom(2000).hex()  # one series, many samples
+    await s.store_metrics([_metric(i, pad) for i in range(500)])
+    s.max_db_size_bytes = int(await _live_size(s) * 0.6)
+
+    await s._cleanup_expired_and_trim()
+
+    left = await _count(s, "metrics_series")
+    assert 0 < left < 500
+    assert await _count(s, "spans") == 50
+    conn = await s._connect()
+    try:
+        async with conn.execute("SELECT MIN(ts), MAX(ts) FROM metrics_series") as cur:
+            oldest, newest = await cur.fetchone()
+    finally:
+        await conn.close()
+    assert newest - oldest < 0.5  # the surviving rows are the newest ones
+
+
+@pytest.mark.asyncio
+async def test_one_trim_step_removes_the_same_fraction_of_a_large_table(tmp_path):
+    s = StorageSQLite(db_path=str(tmp_path / "t.db"), ttl=3600)
+    await s._ensure_initialized()
+    conn = await s._connect()
+    try:
+        await conn.execute("BEGIN")
+        await conn.execute("CREATE TABLE big(ts REAL)")
+        await conn.executemany("INSERT INTO big VALUES (?)", [(i,) for i in range(40000)])
+        await conn.commit()
+        assert await s._trim_table_oldest(conn, "big", "ts") == 2000
+    finally:
+        await conn.close()

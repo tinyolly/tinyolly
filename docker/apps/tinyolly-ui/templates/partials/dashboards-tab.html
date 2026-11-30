@@ -1,0 +1,24 @@
+<div id="dashboards-content" class="tab-content">
+    <div class="dash-toolbar">
+        <select id="dash-select" aria-label="Dashboard"></select>
+        <label class="dash-button">Import JSON<input type="file" id="dash-file" accept=".json,application/json"></label>
+        <a id="dash-export" class="dash-button" download>Export</a>
+        <button id="dash-delete">Delete</button>
+        <select id="dash-range" aria-label="Time range">
+            <option value="300">Last 5 minutes</option>
+            <option value="900">Last 15 minutes</option>
+            <option value="1800">Last 30 minutes</option>
+            <option value="3600">Last hour</option>
+        </select>
+        <select id="dash-refresh" aria-label="Refresh interval">
+            <option value="0">Refresh off</option>
+            <option value="10">Every 10 s</option>
+            <option value="30">Every 30 s</option>
+            <option value="60">Every minute</option>
+        </select>
+        <button id="dash-reload">Refresh now</button>
+        <span id="dash-message" role="status"></span>
+    </div>
+    <div id="dash-variables" class="dash-variables"></div>
+    <div id="dash-sections"></div>
+</div>

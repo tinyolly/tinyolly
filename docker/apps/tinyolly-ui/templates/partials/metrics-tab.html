@@ -1,4 +1,28 @@
 <div id="metrics-content" class="tab-content">
+    <!-- Explore: one PromQL query (a subset; unsupported syntax is reported, never approximated) -->
+    <details class="explore">
+        <summary>Explore with PromQL</summary>
+        <div class="explore-input">
+        <textarea id="explore-query" role="combobox" aria-expanded="false" aria-controls="explore-suggest" aria-autocomplete="list" autocomplete="off" rows="2" spellcheck="false" aria-label="PromQL query"
+            placeholder="Type a query, or ↓ for samples (Tab selects). Enter runs, Shift+Enter adds a line."></textarea>
+            <ul id="explore-suggest" role="listbox" aria-label="Suggestions" hidden></ul>
+        </div>
+        <div class="explore-controls">
+            <select id="explore-range" aria-label="Time range" onchange="window.runExploreQuery()">
+                <option value="300">Last 5 minutes</option>
+                <option value="900" selected>Last 15 minutes</option>
+                <option value="1800">Last 30 minutes</option>
+                <option value="3600">Last hour</option>
+            </select>
+            <button onclick="window.showExploreExamples()">Examples</button>
+            <button id="explore-view-graph" aria-pressed="true" onclick="window.setExploreView('graph')">Graph</button>
+            <button id="explore-view-table" aria-pressed="false" onclick="window.setExploreView('table')">Table</button>
+            <button class="explore-run" onclick="window.runExploreQuery()">Run</button>
+            <span id="explore-message" role="status"></span>
+        </div>
+        <div id="explore-result"></div>
+    </details>
+
     <!-- Controls Section -->
     <div class="logs-controls" style="margin-bottom: 15px; display: flex; gap: 10px; align-items: center;">
         <input type="text" id="metric-search" placeholder="Search metrics..." style="flex: 1;">

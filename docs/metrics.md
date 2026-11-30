@@ -7,6 +7,10 @@ description: "Metrics tab, cardinality explorer, exporting series, cardinality p
 
 TinyOlly provides a powerful interface for analyzing OpenTelemetry metrics, with specific tools designed to help you understand the shape and cardinality of your telemetry data.
 
+## PromQL queries
+
+The **Explore with PromQL** box at the top of the tab graphs or tabulates a query, suggests metric names and offers samples. See [PromQL Queries](promql.md).
+
 ## Metrics Table
 
 The metrics table offers a dense, high-information view of all ingested metrics.

@@ -20,6 +20,7 @@
 TinyOlly is an observability tool that runs on your Mac. It speaks OTLP natively; no cloud, no accounts.
 
 - **Everything correlated:** service catalog with RED metrics, service map, trace waterfalls with their logs, metrics explorer with [cardinality protection](docs/CARDINALITY-PROTECTION.md).
+- **PromQL queries:** a [subset of PromQL](docs/promql.md) over stored metrics, with graphs, autocomplete and samples in the Metrics tab, a Prometheus-style query API, and import of Grafana time series dashboards. No Prometheus or Grafana server.
 - **Collector control:** apply [collector presets](docs/collector-presets.md) (tail sampling, PII redaction, enrichment) from the UI over OpAMP.
 - **Local and bounded:** SQLite with a 30-minute TTL and a 256 MB cap.
 - **Also:** [Istio ambient](docs/istio.md), a [REST API](docs/api.md), and an AI layer on top ([MCP](#ask-an-ai-about-your-telemetry-mcp), [AI SRE](docs/ai-sre.md)).
@@ -30,6 +31,8 @@ TinyOlly is an observability tool that runs on your Mac. It speaks OTLP natively
 <td width="50%" align="center"><a href="docs/images/full/ui-service-catalog.png"><img src="docs/images/ui-service-catalog.png" width="440" alt="Service catalog"></a><br><sub>Service catalog with RED metrics</sub></td>
 </tr>
 </table>
+
+<p align="center"><a href="docs/images/full/ui-promql-graph.png"><img src="docs/images/ui-promql-graph.png" width="820" alt="A PromQL query graphed in the Metrics tab"></a><br><sub><a href="docs/promql.md">PromQL queries</a> over stored metrics</sub></p>
 
 More screens in the [UI tour](docs/ui-tour.md).
 

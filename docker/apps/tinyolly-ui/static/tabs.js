@@ -119,6 +119,7 @@ export function switchTab(tabName, element, fromHistory = false) {
         showTracesList();
     }
     else if (tabName === 'metrics') loadMetrics();
+    else if (tabName === 'dashboards') import('./dashboards.js').then(module => module.loadDashboards());
     else if (tabName === 'catalog') loadServiceCatalog();
     else if (tabName === 'map') loadServiceMap();
     else if (tabName === 'collector') {

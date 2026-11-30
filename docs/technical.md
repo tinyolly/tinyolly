@@ -15,7 +15,7 @@ description: "Architecture, storage and retention, OTLP compatibility, UI featur
 
 - **Ingestion:** OTLP/gRPC (primary) and OTLP/HTTP. The OpenTelemetry Collector's config is managed over OpAMP.
 - **Storage:** traces, logs and metrics in full OpenTelemetry format (resources, scopes, attributes) in embedded SQLite, compressed with ZSTD and msgpack, in WAL mode so reads continue during writes.
-- **Retention:** records expire after 30 minutes (`SQLITE_TTL_SECONDS`) and the database is capped at 256 MB (`MAX_DB_SIZE_MB`, oldest evicted first). Data survives restarts until it expires.
+- **Retention:** records expire after 30 minutes (`SQLITE_TTL_SECONDS`) and the database is capped at 256 MB (`MAX_DB_SIZE_MB`, oldest evicted first). Metric samples keep their own share of that cap (`METRICS_SIZE_SHARE`, default 0.25), so heavy trace traffic does not evict metric history. Data survives restarts until it expires.
 - **Correlation:** traces, spans, logs and metrics linked by trace and span IDs; [cardinality protection](CARDINALITY-PROTECTION.md) stops metric explosions.
 - **REST API:** OpenTelemetry-formatted JSON ([REST API](api.md)).
 

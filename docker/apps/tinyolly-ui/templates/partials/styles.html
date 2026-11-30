@@ -21,6 +21,14 @@
         --text-brand: #0000AA;
         --text-pause-btn: #0000AA;
         --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+        --series-1: #257de0;
+        --series-2: #f47230;
+        --series-3: #00b894;
+        --series-4: #f2a600;
+        --series-5: #ee7fac;
+        --series-6: #008a17;
+        --series-7: #6a4ce2;
+        --series-8: #ec4647;
     }
 
     [data-theme="dark"] {
@@ -45,6 +53,14 @@
         --text-brand: #93c5fd;
         --text-pause-btn: #ffffff;
         --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.5);
+        --series-1: #338ced;
+        --series-2: #e76624;
+        --series-3: #00a888;
+        --series-4: #d28e05;
+        --series-5: #e24d8b;
+        --series-6: #0aac23;
+        --series-7: #9887ef;
+        --series-8: #eb6263;
     }
 
     * {
@@ -1585,5 +1601,59 @@
         border-top: 1px solid var(--border-color);
         font-size: 11px;
         color: var(--text-muted);
+    }
+
+    /* Explore box and time series chart */
+    .explore { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; margin-bottom: 15px; }
+    .explore summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+    .explore-input { position: relative; }
+    #explore-suggest { position: absolute; left: 0; top: calc(100% - 6px); z-index: 10; min-width: 320px; max-width: 100%; max-height: 320px; overflow-y: auto; list-style: none; font-family: monospace; font-size: 12px; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: var(--shadow); }
+    #explore-suggest li { padding: 5px 10px; cursor: pointer; overflow-wrap: anywhere; }
+    #explore-suggest li[aria-selected="true"], #explore-suggest li:hover { background: var(--bg-hover); }
+    .suggest-title { display: block; font-family: system-ui, sans-serif; font-weight: 600; }
+    .suggest-query { display: block; color: var(--text-muted); }
+    .explore textarea { width: 100%; margin: 10px 0 8px; padding: 8px; font-family: monospace; font-size: 13px; resize: vertical; background: var(--bg-body); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; }
+    .explore-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; }
+    .explore-controls select, .explore-controls button { padding: 6px 12px; font-size: 12px; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer; }
+    .explore-controls button[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+    .explore-controls button.explore-run { background: var(--primary); color: #fff; border-color: var(--primary); }
+    #explore-message { color: var(--text-muted); }
+    #explore-message.explore-error { color: var(--error-text); background: var(--error-bg); padding: 4px 8px; border-radius: 4px; }
+    #explore-result { margin-top: 10px; overflow-x: auto; }
+    .explore-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: monospace; }
+    .explore-table th, .explore-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border-color); }
+    .ts-plot { position: relative; }
+    .ts-chart { display: block; }
+    .ts-grid { stroke: var(--border-color); stroke-width: 1; }
+    .ts-axis { fill: var(--text-muted); font-size: 11px; }
+    .ts-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .ts-cursor { stroke: var(--text-muted); stroke-width: 1; }
+    .ts-tooltip { position: absolute; top: 8px; max-width: 70%; padding: 6px 8px; font-size: 11px; pointer-events: none; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: var(--shadow); z-index: 5; }
+    .ts-tooltip-time { color: var(--text-muted); margin-bottom: 4px; }
+    .ts-legend { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; font-size: 11px; font-family: monospace; }
+    .ts-legend-row { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+    .ts-key { flex: 0 0 10px; height: 10px; border-radius: 2px; }
+    .ts-note { color: var(--text-muted); font-size: 12px; margin-top: 8px; }
+
+    /* Imported dashboards: Grafana's 24-column grid */
+    .dash-toolbar, .dash-variables { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 12px; }
+    .dash-toolbar select, .dash-toolbar button, .dash-toolbar .dash-button, .dash-variable summary { padding: 6px 12px; font-size: 12px; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer; text-decoration: none; }
+    #dash-file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .dash-toolbar .dash-button:focus-within { outline: 2px solid var(--primary); }
+    #dash-message { color: var(--text-muted); }
+    #dash-message.dash-error { color: var(--error-text); background: var(--error-bg); padding: 4px 8px; border-radius: 4px; }
+    .dash-variable { position: relative; }
+    .dash-options { position: absolute; z-index: 10; top: calc(100% + 2px); left: 0; min-width: 100%; max-height: 280px; overflow: auto; white-space: nowrap; padding: 6px 10px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: var(--shadow); }
+    .dash-options label { display: flex; gap: 6px; align-items: center; padding: 3px 0; cursor: pointer; }
+    .dash-row { display: block; width: 100%; text-align: left; margin: 10px 0 6px; padding: 4px 0; font-size: 13px; font-weight: 600; background: none; color: var(--text-main); border: 0; cursor: pointer; }
+    .dash-grid { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); grid-auto-rows: 30px; gap: 8px; }
+    .dash-panel { display: flex; margin: 0; flex-direction: column; min-width: 0; overflow: hidden; padding: 8px 10px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; }
+    .dash-panel h3 { font-size: 12px; margin: 0 0 4px; padding: 0; line-height: 1.4; }
+    .dash-panel-body { flex: 1; min-height: 0; overflow: auto; }
+    .dash-panel .ts-legend { flex-direction: row; flex-wrap: wrap; column-gap: 12px; max-height: 56px; overflow: auto; margin-top: 4px; }
+    .dash-reason { color: var(--text-muted); font-size: 12px; padding: 4px 0; overflow-wrap: anywhere; }
+    @media (max-width: 800px) {
+        .dash-grid { display: flex; flex-direction: column; }
+        .dash-panel { min-height: 240px; }
     }
 </style>
