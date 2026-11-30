@@ -91,6 +91,14 @@ Claude Desktop and Zed work too ([connect a client](docs/mcp-deploy.md)). Ask in
 </table>
 
 - **[AI SRE agent](docs/ai-sre.md):** investigates incidents as they happen, using a model on your LAN, Claude or OpenAI.
+
+  After the [quick start](#quick-start), put your Ollama address in `SRE_LLM_URL` ([Claude or OpenAI instead](docs/ai-sre-details.md#choose-a-model)):
+
+  ```bash
+  SRE_LLM_URL=http://<your-ollama-host>:11434/v1 ./k8s/06-rebuild+deploy-sre.sh
+  kubectl port-forward deploy/tinyolly-sre 7173:8080     # keep running; console on http://localhost:7173
+  ```
+
 - **[Agent observability](docs/technical.md#agents-llms-and-mcp-servers):** the service map shows agents, LLMs and MCP servers, with tokens per minute, tool calls and gateway blocks.
 - **Tools cover** services, traces, logs, metrics, charts, TinyOlly's docs and Istio mesh checks ([every tool and playbook](docs/mcp.md) · [try it on the OpenTelemetry Demo](docs/otel-demo-ai.md)).
 
