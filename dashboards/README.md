@@ -6,6 +6,7 @@ They are ordinary Grafana-style JSON, using only what [TinyOlly supports](../doc
 | File | Shows |
 |---|---|
 | `tinyolly-red.json` | Requests, errors and duration per service |
+| `agentgateway.json` | agentgateway add-on: traffic, LLM tokens and latency, MCP calls (empty without the add-on) |
 | `otel-collector.json` | TinyOlly's own collector: received, exported, refused, queue, CPU and memory |
 
 After editing or adding one, run `scripts/sync-dashboards.sh` (the UI image is built from `docker/`, so it needs its

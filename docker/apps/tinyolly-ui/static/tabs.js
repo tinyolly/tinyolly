@@ -15,7 +15,6 @@ const TAB_REFRESH_INTERVAL_MS = {
     metrics: 8000,
     catalog: 20000,
     map: 20000,
-    'ai-agents': 10000,
 };
 const STATS_REFRESH_INTERVAL_MS = 10000;
 let lastTabRefreshAt = 0;
@@ -126,9 +125,6 @@ export function switchTab(tabName, element, fromHistory = false) {
         initCollector();
         loadCollector();
     }
-    else if (tabName === 'ai-agents') {
-        import('./aiAgents.js').then(module => module.loadAISessions());
-    }
 }
 
 export function startAutoRefresh() {
@@ -203,18 +199,6 @@ export function startAutoRefresh() {
         } else if (currentTab === 'map') {
             lastTabRefreshAt = now;
             loadServiceMap();
-        } else if (currentTab === 'ai-agents') {
-            import('./aiAgents.js').then(module => {
-                // Don't refresh if JSON view is open or detail view is open
-                if (module.isAISessionJsonOpen && module.isAISessionJsonOpen()) {
-                    return;
-                }
-                if (document.getElementById('ai-detail-view').style.display.includes('block')) {
-                    return;
-                }
-                lastTabRefreshAt = now;
-                module.loadAISessions();
-            });
         }
         // Don't auto-refresh collector tab - user is editing config
 

@@ -25,13 +25,14 @@ With the box empty (or from **Examples**), a list of sample queries opens. Arrow
 
 ## Dashboards
 
-The **Dashboards** tab draws Grafana dashboard JSON with TinyOlly's own grid and charts. Two are built in. To add your own, choose **Import JSON** and pick a file (1 MB at most), for example the one shipped in the agentgateway Helm chart.
+The **Dashboards** tab draws Grafana dashboard JSON with TinyOlly's own grid and charts. Three are built in. To add your own, choose **Import JSON** and pick a file (1 MB at most), for example the one shipped in the agentgateway Helm chart.
 
 ### Built in
 
 These are the files in the repository's `dashboards/` folder. They are always listed and cannot be deleted.
 
 - **TinyOlly RED** (`tinyolly-red.json`): requests, errors and duration per service, from the span metrics TinyOlly's collector derives from traces. Server and consumer spans only. Each panel draws the 8 services with the highest peaks; pick services in the variable to see others.
+- **agentgateway add-on** (`agentgateway.json`): requests, errors and duration through the gateway, LLM tokens and latency, MCP and tool calls. It stays empty unless the [AI agents add-on](ai-sre.md#optional-ai-agents-next-to-the-shop) is deployed.
 - **OTel Collector** (`otel-collector.json`): what TinyOlly's collector accepts, sends, refuses and queues, plus its CPU, memory and uptime. It reads the collector's own `otelcol_*` metrics, which the default collector config sends every 10 seconds.
 
 [![The built-in OTel Collector dashboard](images/ui-promql-collector.png)](images/full/ui-promql-collector.png)

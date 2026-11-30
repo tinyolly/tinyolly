@@ -69,7 +69,7 @@ def test_the_number_kept_is_limited(client):
 
 def test_builtins_are_always_there_and_cannot_be_deleted(client):
     listed = client.get("/api/dashboards").json()
-    assert [(d["id"], d["builtin"]) for d in listed] == [("builtin-otel-collector", True), ("builtin-tinyolly-red", True)]
+    assert [(d["id"], d["builtin"]) for d in listed] == [("builtin-otel-collector", True), ("builtin-tinyolly-red", True), ("builtin-agentgateway", True)]
     for entry in listed:
         url = f"/api/dashboards/{entry['id']}"
         model = client.get(url).json()
