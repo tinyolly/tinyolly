@@ -39,11 +39,8 @@ else
   colima "${ARGS[@]}"
 fi
 
-# Colima writes the docker context only when it starts a VM. If COLIMA_HOME changed (or the VM was
-# started elsewhere), the context keeps a stale socket path; repoint it at this VM's real socket.
-SOCK="unix://${COLIMA_HOME:-$HOME/.colima}/$VM/docker.sock"
-if [[ "$(docker context inspect "colima-$VM" --format '{{.Endpoints.docker.Host}}' 2>/dev/null)" != "$SOCK" ]]; then
-  docker context update "colima-$VM" --docker "host=$SOCK" >/dev/null && echo "Fixed stale docker context colima-$VM -> $SOCK"
-fi
+# Colima does not rewrite an existing docker context, so repair a stale socket path (e.g. after COLIMA_HOME changed).
+source "$(dirname "${BASH_SOURCE[0]}")/lib/docker-context.sh"
+DOCKER_CONTEXT="colima-$VM" tinyolly_docker_context
 docker context use "colima-$VM" >/dev/null
 docker info >/dev/null && echo "OK: docker context colima-$VM is up ($(docker info --format '{{.NCPU}} CPU, {{.MemTotal}} bytes'))"

@@ -12,6 +12,7 @@ export DOCKER_CONTEXT="${DOCKER_CONTEXT:-colima-${COLIMA_PROFILE:-tinyolly}}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOCKER_DIR="$SCRIPT_DIR/../../docker"
+source "$SCRIPT_DIR/../../scripts/lib/docker-context.sh" && tinyolly_docker_context
 
 echo "=========================================="
 echo "TinyOlly Core - Local kind Build"

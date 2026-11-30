@@ -51,6 +51,8 @@ git clone https://github.com/tinyolly/tinyolly && cd tinyolly
 ./k8s/02-deploy-tinyolly.sh             # UI on http://localhost:5005
 ```
 
+Docker cannot find `docker.sock`? Run `./scripts/colima-up.sh` again ([why](docs/kubernetes.md)).
+
 ### Add the OpenTelemetry Demo
 
 The Astronomy Shop, a web shop with a load generator, sending to TinyOlly:

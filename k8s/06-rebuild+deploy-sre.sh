@@ -8,6 +8,8 @@
 #   SRE_LLM_URL / SRE_MODEL / SRE_PRESET override the model defaults in tinyolly-sre.yaml (pass them on every run).
 #   ./06-rebuild+deploy-sre.sh --agents  also deploy the optional AI-agents add-on (needs the agentgateway-demo repo next to
 #                                        this one, or AGW_DEMO_DIR; combines with --demo; see its tinyolly/README.md)
+unset DOCKER_TLS_VERIFY DOCKER_HOST DOCKER_CERT_PATH
+export DOCKER_CONTEXT="${DOCKER_CONTEXT:-colima-${COLIMA_PROFILE:-tinyolly}}"   # this demo's VM, not whatever is current
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib" && pwd)/kubectx.sh" && require_kind_context || { return 1 2>/dev/null || exit 1; }
 set -euo pipefail
 DEMO_ON=""; QUICK=1; BUILD=""; AGENTS=""

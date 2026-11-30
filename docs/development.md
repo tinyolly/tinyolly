@@ -147,7 +147,7 @@ It only touches what this project creates and lists other containers that would 
 
 ## Docker contexts
 
-This project uses its own Colima VM, `colima-tinyolly`. Every script pins `DOCKER_CONTEXT=colima-${COLIMA_PROFILE:-tinyolly}`; new scripts that call `docker` must too (copy the block from `build/local/build-core-kind.sh`). Ad hoc: `docker --context colima-tinyolly ...`.
+This project uses its own Colima VM, `colima-tinyolly`. Every script pins `DOCKER_CONTEXT=colima-${COLIMA_PROFILE:-tinyolly}`; new scripts that call `docker` must too (copy the block from `build/local/build-core-kind.sh`). `scripts/lib/docker-context.sh` repairs a context whose socket path has gone stale. Ad hoc: `docker --context colima-tinyolly ...`.
 
 ## Service catalog actions (easy revert)
 
