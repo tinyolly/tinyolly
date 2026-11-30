@@ -7,9 +7,7 @@ description: "Architecture, storage and retention, OTLP compatibility, UI featur
 
 ## Architecture
 
-<div align="center">
-  <a href="../images/architecture.png"><img src="../images/architecture.png" alt="TinyOlly Architecture" width="700"></a>
-</div>
+[![TinyOlly Architecture](images/architecture.png)](images/architecture.png)
 
 ## Data and OTLP
 

@@ -120,7 +120,7 @@ scripts/make-doc-images.py --seed --otlp http://localhost:4318   # post a fault 
 scripts/make-doc-images.py --check               # no stack needed; also runs in test-all.sh
 ```
 
-To add one, add a line to `SHOTS`, run the script, and embed it as `[![alt](images/<name>.png)](images/full/<name>.png)`, or with a width, `<a href="../images/full/<name>.png"><img src="../images/<name>.png" width="400"></a>`. Path prefixes: markdown under `docs/` uses `images/` (Zensical/MkDocs rewrites it); raw HTML uses `../images/` because pages are served at `/<page>/` (except `docs/index.md`: `images/`); the README uses `docs/images/`. `--check` fails on a missing shot, a preview over 900 KB, or an embed without the click-to-expand link. Settings: `TINYOLLY_UI`, `TINYOLLY_MCP`, `CHROME`; needs Pillow or macOS `sips`.
+To add one, add a line to `SHOTS`, run the script, and embed it as `[![alt](images/<name>.png)](images/full/<name>.png)`, or with a width, `<a href="images/full/<name>.png"><img src="images/<name>.png" width="400"></a>`. Path prefixes: everything under `docs/` uses `images/`, markdown and raw HTML alike (Zensical rewrites both); the README uses `docs/images/`. `--check` fails on a missing shot, a preview over 900 KB, or an embed without the click-to-expand link. Settings: `TINYOLLY_UI`, `TINYOLLY_MCP`, `CHROME`; needs Pillow or macOS `sips`.
 
 **Before publishing the docs site** (`./mkdocs-deploy.sh` pushes to `gh-pages`):
 

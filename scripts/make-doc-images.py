@@ -10,9 +10,8 @@ Every shot is written twice: docs/images/<name>.png (preview, PREVIEW_W wide: ab
 sharp on Retina screens rather than a small image stretched) and docs/images/full/<name>.png (full size, what a click opens). Docs embed a shot as
   [![alt](images/<name>.png)](images/full/<name>.png)
 or, where a width is needed, <a href="../images/full/<name>.png"><img src="../images/<name>.png" width="400"></a>
-Prefixes: Zensical/MkDocs rewrites markdown links itself, so markdown in docs/*.md uses `images/`; raw HTML is not
-rewritten and pages are served at /<page>/, so HTML there uses `../images/` (docs/index.md: `images/`). README.md
-uses `docs/images/` for both.
+Prefixes: Zensical rewrites both markdown links and raw HTML for pages served at /<page>/, so everything in docs/*.md
+uses `images/`. README.md uses `docs/images/`.
 Sources: "ui" shots are headless Chrome screenshots of a TinyOlly tab; "promql" shots drive the Metrics tab's query box
 (scripts/shoot-promql.mjs, needs Node 22+); "mcp" shots are the PNGs the
 MCP chart tools return. Needs macOS Chrome (or CHROME=...) and Pillow or macOS sips for resizing.
@@ -145,7 +144,7 @@ def check():
     for doc in [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]:
         text = doc.read_text()
         for m in re.finditer(r"(?:src|href)=\"((?:\.\./|docs/)?images/(?:full/)?(?:ui|mesh)-[\w-]+\.png)\"", text):
-            want = "docs/images/" if doc.name == "README.md" else "images/" if doc.name == "index.md" else "../images/"
+            want = "docs/images/" if doc.name == "README.md" else "images/"
             if not m.group(1).startswith(want):
                 problems.append(f"{doc.relative_to(ROOT)}: HTML path {m.group(1)} must start with {want}")
         for m in re.finditer(r"\]\(((?:\.\./|docs/)?images/(?:full/)?(?:ui|mesh)-[\w-]+\.png)\)", text):
