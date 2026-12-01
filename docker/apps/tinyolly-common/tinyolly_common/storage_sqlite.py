@@ -45,11 +45,13 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
         db_path: str = SQLITE_DB_PATH,
         ttl: int = TTL_SECONDS,
         max_cardinality: int = MAX_METRIC_CARDINALITY,
+        cleanup: bool = True,
         **_: Any,
     ):
         self.db_path = db_path
         self.ttl = ttl
         self.max_cardinality = max_cardinality
+        self.cleanup = cleanup
         self.max_db_size_bytes = MAX_DB_SIZE_MB * 1024 * 1024
 
         Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
@@ -258,7 +260,7 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
             self._ensure_cleanup_task()
 
     def _ensure_cleanup_task(self) -> None:
-        if self._cleanup_task and not self._cleanup_task.done():
+        if not self.cleanup or (self._cleanup_task and not self._cleanup_task.done()):
             return
 
         loop = asyncio.get_running_loop()

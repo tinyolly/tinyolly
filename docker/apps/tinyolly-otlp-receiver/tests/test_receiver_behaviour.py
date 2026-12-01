@@ -3,6 +3,7 @@ import concurrent.futures
 import importlib.util
 import os
 import pathlib
+import sqlite3
 import tempfile
 
 import grpc
@@ -60,3 +61,17 @@ def test_conversion_happens_in_caller_thread_not_event_loop(monkeypatch):
     monkeypatch.setattr(rx.storage, "store_metrics", ok)
     rx.MetricsService().Export(rx.metrics_service_pb2.ExportMetricsServiceRequest(), Ctx())
     assert seen["thread"] is threading.current_thread() and seen["loop_thread"] is not seen["thread"]
+
+
+@pytest.mark.parametrize("message, code", [
+    ("database is locked", grpc.StatusCode.UNAVAILABLE),   # retryable: the collector resends the batch
+    ("no such table: spans", grpc.StatusCode.INTERNAL),    # a real fault must not be resent forever
+])
+def test_storage_error_status(monkeypatch, message, code):
+    async def fail(_):
+        raise sqlite3.OperationalError(message)
+
+    monkeypatch.setattr(rx.storage, "store_traces", fail)
+    ctx = Ctx()
+    rx.TraceService().Export(rx.trace_service_pb2.ExportTraceServiceRequest(), ctx)
+    assert ctx.code == code
