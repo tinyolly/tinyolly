@@ -1,4 +1,9 @@
-import json, os, subprocess, sys, time
+import json
+import os
+import subprocess
+import sys
+import time
+
 HERE = os.path.dirname(__file__)
 
 
@@ -28,6 +33,7 @@ def test_replay_detects_recorded_fault_and_grades_it(tmp_path):
 def test_model_replay_routes_tool_calls_to_recorded_data(monkeypatch):
     sys.path.insert(0, os.path.join(HERE, ".."))
     import types
+
     from sre import core, replay
     from sre.backends import tinyolly as T
     now = time.time(); clock = types.SimpleNamespace(now=now)

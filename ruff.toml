@@ -15,3 +15,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Body", "f
 
 [lint.isort]
 known-first-party = ["tinyolly_common", "app"]
+
+[lint.per-file-ignores]
+# The SRE agent is written in a deliberately compact one-statement-per-line-pair style; keep pyflakes/bugbear on it.
+"docker/apps/tinyolly-sre/**" = ["E701", "E702", "E401", "E741", "E731"]

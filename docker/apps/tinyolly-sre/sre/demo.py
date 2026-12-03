@@ -4,7 +4,14 @@ Scenarios are data (scenarios.json). Flags change through a FlagBackend (the fla
 The agent is never told what was injected: it finds problems from telemetry alone. DEMO_ANNOUNCE=1 also publishes each flip
 as an ordinary change marker, as a real flag system would. Every flag is reset on start, stop and exit, so the shop is never left broken."""
 from __future__ import annotations
-import json, logging, os, random, threading, time
+
+import json
+import logging
+import os
+import random
+import threading
+import time
+
 import httpx
 
 E = os.getenv

@@ -6,7 +6,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 
 def ai_edge_suffix(e):
-    from edge_labels import ai_edge_suffix as f   # imported per test, so a missing module fails the tests instead of collection
+    from edge_labels import (
+        ai_edge_suffix as f,  # imported per test, so a missing module fails the tests instead of collection
+    )
     return f(e)
 
 

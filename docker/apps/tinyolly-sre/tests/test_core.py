@@ -1,4 +1,7 @@
-import os, sys, time
+import os
+import sys
+import time
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["WARMUP_SECONDS"] = "0"; os.environ["INCIDENT_SETTLE_SECONDS"] = "0"
 from sre import core
@@ -131,8 +134,10 @@ def test_span_api_fields_and_error_rate_clears_when_recent_spans_are_healthy(mon
 
 
 def test_console_pages_and_config_are_served():
-    import threading, httpx
+    import threading
     from http.server import ThreadingHTTPServer
+
+    import httpx
     srv = ThreadingHTTPServer(("127.0.0.1", 0), core.make_handler(agent()))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:

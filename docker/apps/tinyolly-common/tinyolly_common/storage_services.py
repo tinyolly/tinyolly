@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import aiosqlite
 import orjson
 
+from .graph_infer import candidate_ips, infer_blocked, infer_external_enabled, infer_peer, is_agent_span, resolve_ips
 from .mesh_adapters import (
     annotate_clusters,
     graph_node_list,
@@ -18,7 +19,6 @@ from .mesh_adapters import (
     posture,
     trace_edge,
 )
-from .graph_infer import candidate_ips, infer_blocked, infer_external_enabled, infer_peer, is_agent_span, resolve_ips
 from .otlp_utils import (
     get_attr_value,
     is_error_status,

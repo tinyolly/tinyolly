@@ -7,7 +7,14 @@
 Settings are environment variables read at import, so --set applies them before the agent modules load.
 The clock is the recorded poll time; investigations run synchronously, so a replay is deterministic."""
 from __future__ import annotations
-import argparse, collections, gzip, json, os, threading, types
+
+import argparse
+import collections
+import gzip
+import json
+import os
+import threading
+import types
 
 
 class ReplayTools:
@@ -41,7 +48,7 @@ class ReplayTools:
         if name == "get_trace":
             return json.dumps([self._slim(s) for s in self.b.pool["spans"].values() if s.get("trace_id") == args.get("trace_id")][:60])
         if name in ("get_edge", "compare_windows"):
-            m = float(args.get("minutes") or 5); spans = self.b.pool["spans"]
+            m = float(args.get("minutes") or 5)
             now = self._rows("spans", m); before = [s for s in self._rows("spans", 2 * m) if s not in now]
             def count(rows):
                 c = collections.Counter(); e = collections.Counter()
@@ -82,7 +89,7 @@ def main(argv=None):
     with (gzip.open(a.record, "rt") if a.record.endswith(".gz") else open(a.record)) as fh: lines = [json.loads(l) for l in fh if l.strip()]
     if not lines: raise SystemExit("empty record")
     clock = types.SimpleNamespace(now=lines[0]["t"]); clock.time = lambda: clock.now
-    import time as _time                                                   # the detectors' windows use the recorded clock
+    import time as _time  # the detectors' windows use the recorded clock
     T.time = types.SimpleNamespace(**{k: getattr(_time, k) for k in dir(_time) if not k.startswith("_")}); T.time.time = clock.time
 
     class Sync:                                                            # investigations run inline: deterministic

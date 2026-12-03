@@ -1,4 +1,6 @@
-import os, sys
+import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from sre import llm
 
@@ -12,7 +14,7 @@ def test_presets_default_local_and_cloud_only_with_keys(monkeypatch):
     assert set(m.p) == {"local", "openai", "claude"} and m.name == "claude" and m.model == "claude-opus-5-5"
     monkeypatch.setattr(m, "check", lambda *a: "ok")
     m.use("openai"); assert m.name == "openai"
-    try: m.use("nope"); assert False
+    try: m.use("nope"); raise AssertionError("expected KeyError")
     except KeyError: pass
 
 

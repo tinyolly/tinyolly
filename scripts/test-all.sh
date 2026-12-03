@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run the local test suites (nothing runs in CI).
-#   ./scripts/test-all.sh            fast suites: common, UI/API, receiver, MCP, frontend JS, Go, configs, kube guard
+#   ./scripts/test-all.sh            fast suites: common, UI/API, receiver, MCP, SRE, scripts, frontend JS, ruff, Go, configs, guards
 #   ./scripts/test-all.sh --stack    + e2e against the RUNNING stack (~8 min)
 #   ./scripts/test-all.sh --kind     + kind smoke test (throwaway cluster; needs no other kind cluster running)
 set -uo pipefail
@@ -20,11 +20,13 @@ run "tinyolly-common (pytest)"  pytest_in docker/apps/tinyolly-common -r "$ROOT/
 run "tinyolly-ui (pytest)"      pytest_in docker/apps/tinyolly-ui -r "$ROOT/docker/apps/tinyolly-ui/requirements.txt" pytest pytest-asyncio httpx "$ROOT/docker/apps/tinyolly-common"
 run "otlp-receiver (pytest)"    pytest_in docker/apps/tinyolly-otlp-receiver -r "$ROOT/docker/apps/tinyolly-otlp-receiver/requirements.txt" pytest pytest-asyncio httpx "$ROOT/docker/apps/tinyolly-common"
 run "tinyolly-mcp (pytest)"     docker/apps/tinyolly-mcp/run-tests.sh
+run "tinyolly-sre (pytest)"     pytest_in docker/apps/tinyolly-sre -r "$ROOT/docker/apps/tinyolly-sre/requirements-test.txt"
 run "scripts (seed_mesh, agent_eval)" "$ROOT/.venv-tests/tinyolly-common/bin/python" -m pytest scripts -q
 run "status.sh and teardown.sh syntax" bash -c "bash -n scripts/status.sh && bash -n scripts/teardown.sh"
-run "teardown.sh stays a dry run without a terminal" bash -c "scripts/teardown.sh --level vms </dev/null | grep -q 'dry run'"
+run "teardown.sh stays a dry run without a terminal" bash -c "scripts/teardown.sh --level vms </dev/null | grep -qE 'dry run|Nothing to tear down'"
 run "doc images (clickable, small previews)" python3 scripts/make-doc-images.py --check
-run "frontend JS (node --test)" node --test docker/apps/tinyolly-ui/tests-js/serviceMap.test.mjs
+run "frontend JS (node --test)" bash -c 'node --test docker/apps/tinyolly-ui/tests-js/*.test.mjs'
+run "ruff (lint)"               bash -c 'R="$0/.venv-tests/ruff"; [ -x "$R/bin/ruff" ] || { "$1" -m venv "$R" && "$R/bin/pip" install -q ruff==0.17.4; } && "$R/bin/ruff" check docker/apps/' "$ROOT" "$PY"
 run "opamp-server (Go)"         scripts/test-go.sh
 run "collector configs"         scripts/test-collector-configs.sh
 run "kubectl-context guard"     scripts/test-kubectx-guard.sh

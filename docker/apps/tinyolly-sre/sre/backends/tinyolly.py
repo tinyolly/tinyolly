@@ -1,8 +1,16 @@
 """TinyOlly backend: reads TinyOlly's REST API, tools come from TinyOlly's MCP server,
 findings are written back as change-marker events (kind=ai-finding / ai-review) via POST /api/events."""
 from __future__ import annotations
-import os, time, collections, fnmatch, json, threading
+
+import collections
+import fnmatch
+import json
+import os
+import threading
+import time
+
 import httpx
+
 from ..backend import Backend, Signal
 
 E = os.getenv
@@ -127,7 +135,7 @@ class Recorder:
             kind = "spans" if k.startswith("/api/spans") else "logs" if k.startswith("/api/logs") else None
             if kind and isinstance(v, list):
                 ids = [x.get("span_id") if kind == "spans" else x.get("log_id") or f"{x.get('timestamp')}{x.get('service_name')}{x.get('message')}" for x in v]
-                out[k] = {"delta": [x for x, i in zip(v, ids) if i not in self.seen[kind]]}; self.seen[kind].update(ids)
+                out[k] = {"delta": [x for x, i in zip(v, ids, strict=True) if i not in self.seen[kind]]}; self.seen[kind].update(ids)
             else: out[k] = v
         with open(self.path, "a") as fh: fh.write(json.dumps({"t": time.time(), **meta, "r": out}) + "\n")
         self.cur = None

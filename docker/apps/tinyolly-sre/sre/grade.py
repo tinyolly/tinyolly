@@ -3,7 +3,9 @@
 Per investigation: correct (named the faulty service AND the cause), partial (one of the two), wrong (neither),
 false-positive (no fault was active). Per injected fault with no investigation: missed. Counts, not percentages."""
 from __future__ import annotations
-import re, time
+
+import re
+import time
 
 LATE_S = 150          # an incident opened this long after a fault ended still belongs to it (detector windows lag)
 DETECTOR_WORDS = {"errors": ("error",), "latency": ("p95", "latency", "slow"), "traffic": ("rate", "traffic", "req/s"), "platform": ("platform", "series", "storage")}
@@ -80,7 +82,7 @@ def report(records: list[dict], history: list[dict], model: str = "") -> str:
     faults = [h for h in history if h.get("flags")]
     quiet = [h for h in history if not h.get("flags")]
     c = g["counts"]
-    head = [f"# TinyOlly AI SRE Agent: shift report", "", f"Model: {model or '-'}. Faults injected: {len(faults)}. Quiet periods: {len(quiet)}. "
+    head = ["# TinyOlly AI SRE Agent: shift report", "", f"Model: {model or '-'}. Faults injected: {len(faults)}. Quiet periods: {len(quiet)}. "
             f"Change markers {'published' if all(h.get('announced', True) for h in history) else 'withheld for some faults'}.", "",
             "Counts (small sample; not percentages): " + ", ".join(f"{k} {v}" for k, v in sorted(c.items())), "",
             f"Paging (shadow mode, nothing was paged): {g['pages']['right']} faults would have paged, {g['pages']['missed']} would not, {g['pages']['false']} false pages.", ""]

@@ -1,5 +1,6 @@
 """The contract between the generic agent and a telemetry product."""
 from __future__ import annotations
+
 from dataclasses import dataclass
 
 

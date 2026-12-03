@@ -3,7 +3,11 @@ Optional: OpenAI, or Claude through the Anthropic SDK. A preset is offered only 
 
 Every transport returns the same shape the agent loop uses: (message {content, tool_calls[, _raw]}, finish_reason, usage)."""
 from __future__ import annotations
-import json, os, threading
+
+import json
+import os
+import threading
+
 import httpx
 
 E = os.getenv

@@ -1,6 +1,12 @@
-import json, os, sys, threading, time
+import json
+import os
+import sys
+import threading
+import time
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import httpx, pytest
+import httpx
+import pytest
 from sre import core, demo
 
 FLAGS = {"flags": {"paymentFailure": {"variants": {"off": False, "50%": 0.5}, "defaultVariant": "off"},
@@ -37,7 +43,7 @@ def test_pick_never_repeats_and_inserts_quiet_control(flags):
     for _ in range(12):
         x = s.pick(); seen.append(x["id"]); s.last_id = x["id"]
         if x["id"] != "quiet": s.n_faults += 1
-    assert all(a != b for a, b in zip(seen, seen[1:]))
+    assert all(a != b for a, b in zip(seen, seen[1:], strict=False))
     assert "quiet" in seen and seen.count("quiet") >= 3
 
 
@@ -82,6 +88,7 @@ def test_room_status_hides_the_injected_fault(flags):
 
 def test_demo_http_controls(flags):
     from http.server import ThreadingHTTPServer
+
     from tests.test_core import agent
     a = agent(); a.shift = shift(flags)
     srv = ThreadingHTTPServer(("127.0.0.1", 0), core.make_handler(a))

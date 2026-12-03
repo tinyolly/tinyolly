@@ -162,6 +162,7 @@ def test_opamp_server_timeouts_and_errors_are_503_without_leaking_details(env, e
 
 def test_effective_config_drops_debug_output_paths_default():
     import yaml
+
     from app.routers.opamp import drop_conflicting_defaults
     eff = ("exporters:\n  debug:\n    output_paths: []\n    use_internal_logger: true\n    sending_queue: null\n  debug/2:\n    output_paths: [stdout]\n"
            "processors:\n  resourcedetection:\n    detectors: [env]\n    env:\n      resource_attributes: {}\n      attributes:\n        included: []\n")

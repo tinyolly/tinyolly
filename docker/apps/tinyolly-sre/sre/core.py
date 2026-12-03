@@ -1,12 +1,25 @@
 """Generic SRE agent: detect -> group into incidents -> investigate once with a model + MCP tools -> recovery check.
 Knows nothing about a telemetry product; everything product-specific lives in a Backend."""
 from __future__ import annotations
-import atexit, collections, copy, json, logging, os, re, signal, sys, threading, time
+
+import atexit
+import collections
+import copy
+import json
+import logging
+import os
+import re
+import signal
+import sys
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
 import httpx
+
+from . import demo, grade, llm
 from .backend import Backend, Signal
 from .backends import BACKENDS
-from . import demo, grade, llm
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 PAGES = {"/": ("index.html", "text/html"), "/console.css": ("console.css", "text/css"), "/console.js": ("console.js", "text/javascript"), "/favicon.svg": ("favicon.svg", "image/svg+xml")}
@@ -392,7 +405,7 @@ class Agent:
                     threading.Thread(target=self._recover, args=(inc,), daemon=True).start()
 
     def _investigate(self, inc, trig):
-        n = inc["n"]; inc["running"] = True
+        inc["running"] = True
         try: self._investigate_once(inc, trig)
         finally: inc["running"] = False
 
