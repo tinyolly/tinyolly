@@ -9,7 +9,7 @@
 Every shot is written twice: docs/images/<name>.png (preview, PREVIEW_W wide: about twice its display width, so it is
 sharp on Retina screens rather than a small image stretched) and docs/images/full/<name>.png (full size, what a click opens). Docs embed a shot as
   [![alt](images/<name>.png)](images/full/<name>.png)
-or, where a width is needed, <a href="../images/full/<name>.png"><img src="../images/<name>.png" width="400"></a>
+or, where a width is needed, <a href="images/full/<name>.png"><img src="images/<name>.png" width="400"></a>
 Prefixes: Zensical rewrites both markdown links and raw HTML for pages served at /<page>/, so everything in docs/*.md
 uses `images/`. README.md uses `docs/images/`.
 Sources: "ui" shots are headless Chrome screenshots of a TinyOlly tab; "promql" shots drive the Metrics tab's query box

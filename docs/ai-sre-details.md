@@ -23,7 +23,7 @@ On the demo's flags, the shift uses the `flagd-ui` API inside the cluster, so ch
 
 | Preset | Default model | Enable it |
 |---|---|---|
-| Local (Ollama), **default** | `qwen3.8:27b-mtp-q4_K_M` | `SRE_LLM_URL` (any OpenAI-compatible endpoint) and `SRE_MODEL` on `k8s/06-rebuild+deploy-sre.sh` (pass them on every run) |
+| Local (Ollama), **default** | `qwen3.8:27b-mtp-q4_K_M` | `SRE_LLM_URL` (any OpenAI-compatible endpoint) and `SRE_MODEL` on `k8s/02-deploy-sre.sh` (pass them on every run) |
 | OpenAI | `gpt-5` (`SRE_OPENAI_MODEL`) | `OPENAI_API_KEY` in the secret below |
 | Claude | `claude-opus-5-5` (`SRE_ANTHROPIC_MODEL`) | `ANTHROPIC_API_KEY` in the secret below |
 
@@ -67,7 +67,7 @@ The agent is never told what was injected. It finds problems from telemetry alon
 
 Scenarios are data: `docker/apps/tinyolly-sre/sre/scenarios.json`.
 
-- **Order:** random (never the same fault twice in a row, a quiet period every 4 faults; `DEMO_SEED` makes it repeatable), or fixed for a rehearsed demo: `DEMO_SCRIPT=payment-degraded,slow-shipping,quiet k8s/06-rebuild+deploy-sre.sh --demo` (the shift ends with the script).
+- **Order:** random (never the same fault twice in a row, a quiet period every 4 faults; `DEMO_SEED` makes it repeatable), or fixed for a rehearsed demo: `DEMO_SCRIPT=payment-degraded,slow-shipping,quiet k8s/02-deploy-sre.sh --demo` (the shift ends with the script).
 - **Controls:** `POST /demo/start`, `/demo/pause`, `/demo/stop`, `/demo/reset` (all flags off), `/demo/trigger` with `{"id": "slow-images"}`. `GET /demo/status` shows what runs; the header shows only `demo: running · next fault in 2:40`, so the room does not see the answer first.
 - **Scores:** **Reveal scores** marks each investigation against the injected fault: `correct` (service and cause), `partial`, `wrong`, `false positive`, `no answer`; faults with no incident count as missed. `GET /demo/report` is the shift report: counts, paging decisions, time to detect and resolve, tool calls and tokens. Samples are small, so it gives counts, not percentages.
 

@@ -5,17 +5,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.dependencies import get_alert_manager, get_storage
+from app.dependencies import get_storage
 from app.routers import ingest
 from tinyolly_common.storage_sqlite import StorageSQLite
 
 TID = "0123456789abcdef0123456789abcdef"
 SID = "0123456789abcdef"
-
-
-class Alerts:
-    async def check_span_error(self, *a, **k):
-        pass
 
 
 @pytest.fixture
@@ -29,7 +24,6 @@ def client(monkeypatch, tmp_path):
     app = FastAPI()
     app.include_router(ingest.router)
     app.dependency_overrides[get_storage] = lambda: storage
-    app.dependency_overrides[get_alert_manager] = lambda: Alerts()
     return TestClient(app)
 
 

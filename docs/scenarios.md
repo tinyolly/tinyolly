@@ -52,7 +52,7 @@ Then set the flag back to off. A few minutes later the agent marks the investiga
 One optional command flips flags on a timer and scores the agent:
 
 ```bash
-./k8s/06-rebuild+deploy-sre.sh --demo
+./k8s/02-deploy-sre.sh --demo
 ```
 
 Details in [AI SRE Details](ai-sre-details.md).

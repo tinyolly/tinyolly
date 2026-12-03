@@ -41,7 +41,7 @@ check "UI self-telemetry ingested via gRPC receiver" retry has_svc tinyolly-ui
 kubectl delete -f "$ROOT/misc/k8s-core-only/" --ignore-not-found >/dev/null 2>&1
 
 echo "== k8s (core + collector)"
-( cd "$ROOT/k8s" && ./02-deploy-tinyolly.sh >/dev/null 2>&1 ) && ok "applied" || bad "apply failed"
+( cd "$ROOT/k8s" && ./01-deploy-tinyolly.sh >/dev/null 2>&1 ) && ok "applied" || bad "apply failed"
 check "deployments available" wait_ready
 check "UI answers on :5005" retry ui_ok
 opamp_agent() { curl -sf localhost:5005/api/opamp/status | python3 -c "import sys,json;sys.exit(0 if json.load(sys.stdin)['agent_count']>=1 else 1)"; }

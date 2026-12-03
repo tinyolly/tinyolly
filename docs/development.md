@@ -51,7 +51,7 @@ description: "Developer notes: pinned versions, lint, local test suites, Docker 
     ```
 
 - Collector configs: `./scripts/test-collector-configs.sh` (validate and start every preset); after editing them run `./scripts/sync-k8s-configs.sh`.
-- Built-in dashboards live in `dashboards/`. After editing or adding one, run `./scripts/sync-dashboards.sh` to copy them into the UI's Docker build context (a UI test fails if the copies differ; `misc/k8s/04-rebuild+deploy-ui.sh` syncs for you).
+- Built-in dashboards live in `dashboards/`. After editing or adding one, run `./scripts/sync-dashboards.sh` to copy them into the UI's Docker build context (a UI test fails if the copies differ; `k8s/04-rebuild-ui.sh` syncs for you).
 - PromQL against Prometheus: `scripts/promql-compare.py` compares TinyOlly's evaluator with a throwaway Prometheus on identical samples. It downloads a pinned release once (~110 MB) into `~/.cache/tinyolly-promql-compare`, needs `tinyolly-common` importable and no running stack, and is not part of `test-all.sh`. Run it after changing anything in `tinyolly_common/promql/`.
 - Docs pages need `title`/`description` front matter (the MCP server lists them).
 
@@ -61,26 +61,23 @@ The deploy script pulls images from Docker Hub (`tinyolly/*`). To run your own c
 
 | Goal | Command |
 |---|---|
-| Load core images into kind | `build/local/build-core-kind.sh` |\
-| Build and deploy the agent on kind | `k8s/06-rebuild+deploy-sre.sh --build [--demo]` |\
-| Log in to Docker Hub | `build/dockerhub/01-login.sh` |\
-| Build / push core (python-base, otlp-receiver, ui, mcp, opamp-server, otel-supervisor) | `build/dockerhub/02-build-core.sh <version>` then `03-push-core.sh <version>` |\
-| Build / push the agents add-on images (needs the agentgateway-demo repo) | `build/dockerhub/02-build-agents.sh <version>` then `03-push-agents.sh <version>` |
-| Build / push only the UI (quick iteration) | `02-build-ui.sh <version>` then `03-push-ui.sh <version>` |\
-| Redeploy on kind with the image already built (no build) | `k8s/07-redeploy.sh [--pull] [deployment]` |
-| Build / push the agent (`tinyolly/sre`) | `02-build-sre.sh <version>` then `03-push-sre.sh <version>` |\
-| Build / push everything | `02-build-all.sh <version>` then `03-push-all.sh <version>` |\
+| Load core images into kind | `build/local/build-core-kind.sh` |
+| Build and deploy the agent on kind | `k8s/02-deploy-sre.sh --build [--demo]` |
+| Redeploy on kind with the image already built (no build) | `k8s/03-redeploy.sh [--pull] [deployment]` |
+| Log in to Docker Hub | `build/dockerhub/01-login.sh` |
+| Build locally (native arch) | `build/dockerhub/02-build.sh <core\|ui\|sre\|agents\|all> <version>` |
+| Build multi-arch and push | `build/dockerhub/03-push.sh <core\|ui\|sre\|agents\|all> <version>` |
 
-Builds are native-architecture and uncached and tag `latest` plus the version; `DOCKER_HUB_ORG` overrides the organization. Publishing a GitHub release runs `.github/workflows/release.yml`, which runs `02-build-all.sh` and `03-push-all.sh` with the release tag. Details: [build/README.md](https://github.com/tinyolly/tinyolly/blob/main/build/README.md).
+`core` is python-base, otlp-receiver, ui, mcp, opamp-server and otel-supervisor. `all` is core plus the agent (`tinyolly/sre`). `agents` builds the agentgateway add-on images and needs the agentgateway-demo repo. Pushes build for linux/amd64 and linux/arm64 and tag `latest` plus the version; `DOCKER_HUB_ORG` overrides the organization. Publishing a GitHub release runs `.github/workflows/release.yml`, which runs `03-push.sh all` with the release tag. Details: [build/README.md](https://github.com/tinyolly/tinyolly/blob/main/build/README.md).
 
 ### Redeploy on kind
 
-Pushing an image does not change a running kind cluster: it keeps the copy it already has (`imagePullPolicy: IfNotPresent`). `k8s/07-redeploy.sh` takes the image name from the deployment, loads your local copy into kind, restarts the deployment and waits until it is ready:
+Pushing an image does not change a running kind cluster: it keeps the copy it already has (`imagePullPolicy: IfNotPresent`). `k8s/03-redeploy.sh` takes the image name from the deployment, loads your local copy into kind, restarts the deployment and waits until it is ready:
 
 ```bash
-./k8s/07-redeploy.sh                  # the UI (tinyolly-ui)
-./k8s/07-redeploy.sh tinyolly-sre     # another deployment
-./k8s/07-redeploy.sh --pull           # docker pull first: the image was pushed from another machine
+./k8s/03-redeploy.sh                  # the UI (tinyolly-ui)
+./k8s/03-redeploy.sh tinyolly-sre     # another deployment
+./k8s/03-redeploy.sh --pull           # docker pull first: the image was pushed from another machine
 ```
 
 `--pull` replaces your local copy of that tag. The image must have the name the deployment uses, and the current kubectl context must be `kind-tinyolly`. Restarting the UI drops imported dashboards.

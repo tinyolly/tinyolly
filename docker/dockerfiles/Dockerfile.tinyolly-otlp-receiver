@@ -1,5 +1,6 @@
 # TinyOlly OTLP Receiver Dockerfile (gRPC)
-FROM tinyolly/python-base:latest
+ARG BASE_IMAGE=tinyolly/python-base:latest
+FROM ${BASE_IMAGE}
 
 ARG APP_DIR=tinyolly-otlp-receiver
 

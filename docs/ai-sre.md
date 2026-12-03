@@ -11,7 +11,7 @@ The agent watches TinyOlly. When something breaks, it investigates and proposes 
     Put your Ollama address in `SRE_LLM_URL`. To use Claude or OpenAI instead, see [AI SRE Details](ai-sre-details.md#choose-a-model).
 
 ```bash
-SRE_LLM_URL=http://<your-ollama-host>:11434/v1 ./k8s/06-rebuild+deploy-sre.sh
+SRE_LLM_URL=http://<your-ollama-host>:11434/v1 ./k8s/02-deploy-sre.sh
 kubectl port-forward deploy/tinyolly-sre 7173:8080 >/tmp/pf-sre.log 2>&1 &
 ```
 
@@ -35,7 +35,7 @@ Next: [Create Scenarios](scenarios.md)
 
 ## Optional: AI agents next to the shop
 
-`k8s/06-rebuild+deploy-sre.sh --agents` adds three shopping bots that call the Astronomy Shop, a local LLM and an MCP tool
+`k8s/02-deploy-sre.sh --agents` adds three shopping bots that call the Astronomy Shop, a local LLM and an MCP tool
 through [agentgateway](https://agentgateway.dev), deployed from agentregistry. TinyOlly then shows their traces, token
 metrics and edges on the service map. It needs the [agentgateway-demo](https://github.com/stevelerner/agentgateway-demo)
 repo next to this one; its `tinyolly/README.md` covers what to look at and how to remove it. The AI SRE Agent ignores these

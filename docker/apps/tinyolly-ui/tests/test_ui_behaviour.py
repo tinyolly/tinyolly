@@ -1,14 +1,11 @@
-"""Low-cardinality metric labels, websocket broadcast, alert webhooks (non-blocking, cooldown), admin stats."""
+"""Low-cardinality metric labels, websocket broadcast, admin stats."""
 import asyncio
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from models import AlertRule
 
 from app.core.middleware import setup_middleware
-from app.managers import alerts as alerts_mod
-from app.managers.alerts import AlertManager
 from app.managers.websocket import ConnectionManager
 
 
@@ -29,11 +26,6 @@ def app_client(monkeypatch):
     @app.post("/api/reset")
     async def reset():
         calls.append(1)
-        return {"ok": True}
-
-    @app.post("/admin/alerts")
-    async def alerts():
-        calls.append(2)
         return {"ok": True}
 
     @app.post("/v1/traces")
@@ -72,52 +64,6 @@ def test_broadcast_survives_set_mutation_during_iteration():
     a.mgr, a.drop = mgr, b
     mgr.active_connections.update({a, b})
     asyncio.run(mgr.broadcast({"x": 1}))        # used to raise "Set changed size during iteration"
-
-
-# ---- alerts ---------------------------------------------------------------------------------------------
-def _rule(name="r"):
-    return AlertRule(name=name, type="span_error", webhook_url="http://localhost:9/hook")
-
-
-@pytest.mark.asyncio
-async def test_webhooks_do_not_block_and_are_rate_limited(monkeypatch):
-    sent = []
-    release = asyncio.Event()
-
-    async def slow_deliver(self, rule, payload):
-        sent.append(payload)
-        await release.wait()
-
-    monkeypatch.setattr(AlertManager, "_deliver", slow_deliver)
-    m = AlertManager()
-    m.rules = [_rule()]
-    span = {"status": {"code": "STATUS_CODE_ERROR"}, "serviceName": "s", "name": "n"}   # string code, not 2
-    await asyncio.wait_for(asyncio.gather(*[m.check_span_error(span) for _ in range(50)]), timeout=1)   # does not wait on delivery
-    await asyncio.sleep(0)
-    assert len(sent) == 1                          # one webhook per rule per cooldown window
-    assert m._suppressed["r"] == 49
-    release.set()
-    # after the cooldown the suppressed count is reported
-    m._last_sent["r"] -= alerts_mod.WEBHOOK_COOLDOWN_SECONDS + 1
-    await m.check_span_error(span)
-    await asyncio.sleep(0)
-    assert sent[-1]["suppressed_since_last"] == 49
-    await asyncio.gather(*m._tasks)
-
-
-@pytest.mark.asyncio
-async def test_numeric_error_status_still_alerts(monkeypatch):
-    sent = []
-
-    async def deliver(self, rule, payload):
-        sent.append(payload)
-
-    monkeypatch.setattr(AlertManager, "_deliver", deliver)
-    m = AlertManager()
-    m.rules = [_rule()]
-    await m.check_span_error({"status": {"code": 2}})
-    await asyncio.sleep(0)
-    assert len(sent) == 1
 
 
 # ---- admin hooks ----------------------------------------------------------------------------------------

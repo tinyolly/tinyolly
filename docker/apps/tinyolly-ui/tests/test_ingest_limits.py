@@ -5,7 +5,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.dependencies import get_alert_manager, get_storage
+from app.dependencies import get_storage
 from app.routers import ingest
 
 MAX = 5 * 1024 * 1024
@@ -25,17 +25,6 @@ class FakeStorage:
         pass
 
 
-class FakeAlerts:
-    async def check_span_error(self, *a, **k):
-        pass
-
-    async def check_log_error(self, *a, **k):
-        pass
-
-    async def check_metric_error(self, *a, **k):
-        pass
-
-
 @pytest.fixture
 def client(monkeypatch):
     class Counter:
@@ -47,7 +36,6 @@ def client(monkeypatch):
     app = FastAPI()
     app.include_router(ingest.router)
     app.dependency_overrides[get_storage] = lambda: storage
-    app.dependency_overrides[get_alert_manager] = lambda: FakeAlerts()
     c = TestClient(app)
     c.storage = storage
     return c

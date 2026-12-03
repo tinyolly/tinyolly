@@ -6,7 +6,7 @@
   OpenTelemetry logs, metrics and traces on your laptop, and an AI assistant that can investigate them.
 
   ![OpenTelemetry native](https://img.shields.io/badge/OpenTelemetry-native-425CC7?logo=opentelemetry&logoColor=white)
-  ![MCP server](https://img.shields.io/badge/MCP-28%20tools-7c3aed)
+  ![MCP server](https://img.shields.io/badge/MCP-30%20tools-7c3aed)
   ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-Colima%20%2B%20kind-555555?logo=apple&logoColor=white)
   ![License](https://img.shields.io/badge/license-BSD--3-blue)
 
@@ -52,7 +52,7 @@ git clone https://github.com/tinyolly/tinyolly && cd tinyolly
 
 ```bash
 ./scripts/colima-up.sh && ./scripts/kind-up.sh
-./k8s/02-deploy-tinyolly.sh             # UI on http://localhost:5005
+./k8s/01-deploy-tinyolly.sh             # UI on http://localhost:5005
 ```
 
 Docker cannot find `docker.sock`? Run `./scripts/colima-up.sh` again ([why](docs/kubernetes.md)).
@@ -86,7 +86,7 @@ The first run pulls images for a few minutes, then the service map fills in at h
 
 To send your own telemetry instead, point OTLP at `localhost:4317` (gRPC) or `localhost:4318` (HTTP) ([details](docs/send-telemetry.md)).
 
-After building a new image, `./k8s/07-redeploy.sh` puts it on the running cluster ([details](docs/development.md#redeploy-on-kind)).
+After building a new image, `./k8s/03-redeploy.sh` puts it on the running cluster ([details](docs/development.md#redeploy-on-kind)).
 
 ## AI SRE agent
 
@@ -95,7 +95,7 @@ The [AI SRE agent](docs/ai-sre.md) investigates incidents as they happen, using 
 After the [quick start](#quick-start), put your Ollama address in `SRE_LLM_URL` ([Claude or OpenAI instead](docs/ai-sre-details.md#choose-a-model)):
 
 ```bash
-SRE_LLM_URL=http://<your-ollama-host>:11434/v1 ./k8s/06-rebuild+deploy-sre.sh
+SRE_LLM_URL=http://<your-ollama-host>:11434/v1 ./k8s/02-deploy-sre.sh
 kubectl port-forward deploy/tinyolly-sre 7173:8080 >/tmp/pf-sre.log 2>&1 &     # console on http://localhost:7173
 ```
 

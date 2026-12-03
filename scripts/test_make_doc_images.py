@@ -57,9 +57,9 @@ def test_prefix_rules_for_docs_pages(tmp_path, monkeypatch):
     assert any("markdown path" in p for p in mdi.check())
     page.write_text("[![x](images/ui-logs.png)](images/full/ui-logs.png)")
     assert mdi.check() == []
-    page.write_text('<a href="images/full/ui-logs.png"><img src="images/ui-logs.png"></a>')  # HTML needs ../
+    page.write_text('<a href="../images/full/ui-logs.png"><img src="../images/ui-logs.png"></a>')  # Zensical rewrites HTML too: no ../
     assert any("HTML path" in p for p in mdi.check())
-    page.write_text('<a href="../images/full/ui-logs.png"><img src="../images/ui-logs.png"></a>')
+    page.write_text('<a href="images/full/ui-logs.png"><img src="images/ui-logs.png"></a>')
     assert mdi.check() == []
 
 

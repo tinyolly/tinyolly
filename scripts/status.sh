@@ -40,7 +40,7 @@ hdr "What is deployed (and how to remove it)"
 if kube_up && kubectl --context "$KCTX" get deploy tinyolly-ui >/dev/null 2>&1; then
   ready=$(kubectl --context "$KCTX" get deploy tinyolly-ui -o jsonpath='{.status.readyReplicas}' 2>/dev/null)
   [ "${ready:-0}" -ge 1 ] && ok "TinyOlly on kind (UI :5005, MCP :8765)" || bad "TinyOlly on kind: UI not ready"
-  hint "k8s/03-cleanup.sh   (everything, VM and data: scripts/teardown.sh --purge)"
+  hint "k8s/06-cleanup.sh   (everything, VM and data: scripts/teardown.sh --purge)"
 else off "TinyOlly on kind"; fi
 # OpenTelemetry Demo on kind
 if kube_up; then

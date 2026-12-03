@@ -28,6 +28,7 @@ run "frontend JS (node --test)" node --test docker/apps/tinyolly-ui/tests-js/ser
 run "opamp-server (Go)"         scripts/test-go.sh
 run "collector configs"         scripts/test-collector-configs.sh
 run "kubectl-context guard"     scripts/test-kubectx-guard.sh
+run "no stale script references" bash -c '! grep -rnE "k8s/0[0-9]-[a-z+-]+\.sh|build/dockerhub/0[0-9]-[a-z-]+\.sh" --include="*.md" --include="*.sh" --include="*.py" --include="*.yaml" --exclude-dir=release-notes --exclude-dir=site --exclude-dir=.venv-tests --exclude-dir=.git . | grep -vE "k8s/0[1-6]-(deploy-tinyolly|deploy-sre|redeploy|rebuild-ui|rebuild-mcp|cleanup)\.sh|build/dockerhub/0[1-3]-(login|build|push)\.sh"'
 [ $STACK = 1 ] && run "e2e (running stack)" "$PY" scripts/e2e.py
 [ $KIND = 1 ]  && run "kind smoke"          scripts/test-kind.sh
 echo; if [ ${#FAILED[@]} -eq 0 ]; then echo "ALL PASSED"; else echo "FAILED: ${FAILED[*]}"; exit 1; fi

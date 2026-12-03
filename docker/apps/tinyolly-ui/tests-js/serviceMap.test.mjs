@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { formatMs, fmtNum, filterSelfServices, buildElements, graphSignature } from '../static/serviceMapUtils.js';
 
 const node = (id, extra = {}) => ({ id, label: id, ...extra });
@@ -71,7 +72,7 @@ test('graphSignature is stable for metric changes and changes with topology', ()
 });
 
 test('every static JS file parses as an ES module', () => {
-    const dir = new URL('../static/', import.meta.url).pathname;
+    const dir = fileURLToPath(new URL('../static/', import.meta.url));
     for (const f of readdirSync(dir).filter(f => f.endsWith('.js'))) {
         execFileSync(process.execPath, ['--input-type=module', '--check'], { input: readFileSync(dir + f) });
     }

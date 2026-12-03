@@ -11,7 +11,7 @@ TinyOlly runs on kind (Kubernetes) inside a Colima VM. First time? Follow the [Q
 
 ```bash
 ./scripts/colima-up.sh && ./scripts/kind-up.sh
-./k8s/02-deploy-tinyolly.sh
+./k8s/01-deploy-tinyolly.sh
 ```
 
 ## Check
@@ -26,8 +26,8 @@ kubectl get pods
 ```bash
 ./build/local/build-core-kind.sh                                     # core images
 kubectl rollout restart deploy/tinyolly-ui deploy/tinyolly-otlp-receiver
-./k8s/05-rebuild+deploy-mcp.sh                                       # MCP server (also after editing docs/)
-./k8s/06-rebuild+deploy-sre.sh --build                               # AI SRE Agent
+./k8s/05-rebuild-mcp.sh                                       # MCP server (also after editing docs/)
+./k8s/02-deploy-sre.sh --build                               # AI SRE Agent
 ```
 
 ## Remove
@@ -84,7 +84,7 @@ kubectl logs deploy/load-generator --tail 20
 
 ## Manifests
 
-The manifests are in `k8s/` and pull images from Docker Hub. `02-deploy-tinyolly.sh` is the normal way to apply them; by hand:
+The manifests are in `k8s/` and pull images from Docker Hub. `01-deploy-tinyolly.sh` is the normal way to apply them; by hand:
 
 ```bash
 kubectl apply -R -f k8s/otelcol-configs/

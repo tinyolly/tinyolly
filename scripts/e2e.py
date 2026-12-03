@@ -458,13 +458,13 @@ def main():
         return 0
     if a.up:
         subprocess.run([str(ROOT / "scripts/colima-up.sh")], check=True)
-        for cmd in (["scripts/kind-up.sh"], ["build/local/build-core-kind.sh"], ["k8s/02-deploy-tinyolly.sh"],
+        for cmd in (["scripts/kind-up.sh"], ["build/local/build-core-kind.sh"], ["k8s/01-deploy-tinyolly.sh"],
                     ["kubectl", "rollout", "restart", "deploy/tinyolly-ui", "deploy/tinyolly-otlp-receiver", "deploy/tinyolly-opamp-server",
                      "deploy/tinyolly-mcp", "deploy/otel-collector"],
                     ["kubectl", "wait", "--for=condition=Available", "deploy", "--all", "--timeout=300s"]):
             subprocess.run(cmd, cwd=ROOT, check=True)
     if not eventually(lambda: http("GET", UI + "/health", timeout=3)[0] == 200, 120, 2):
-        print(f"UI not reachable at {UI}. Deploy to kind (k8s/02-deploy-tinyolly.sh) or pass --up.", file=sys.stderr)
+        print(f"UI not reachable at {UI}. Deploy to kind (k8s/01-deploy-tinyolly.sh) or pass --up.", file=sys.stderr)
         return 2
     eventually(lambda: any(x.get("status") == "connected" for x in (ui("/api/opamp/status")[1] or {}).get("agents", {}).values()), 60, 2)
 

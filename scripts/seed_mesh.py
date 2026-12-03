@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Post synthetic Istio ambient metrics (OTLP/JSON) for the Online Boutique mesh.
 
-Lets TinyOlly's mesh features (service map, posture, version split, response flags) be exercised on Docker
-Compose, which has no Istio. Counters are cumulative and grow with every tick, like real ztunnel/waypoint ones.
+Lets TinyOlly's mesh features (service map, posture, version split, response flags) be exercised without
+installing Istio. Counters are cumulative and grow with every tick, like real ztunnel/waypoint ones.
 
   scripts/seed_mesh.py --otlp http://localhost:4418 --scenario flaky --duration 120
 Scenarios: baseline, flaky (half the productcatalogservice calls fail, flag UC), fault (2 s delay on half the

@@ -63,9 +63,6 @@ site/
 *.tmp
 *.orig
 
-# OpenTelemetry Demo clone left by the retired Compose demo
-archive/docker-compose/docker-otel-demo/.demo/
-docker-otel-demo/.demo/
 
 .preset-test-*/
 .cfgtest-data.*/

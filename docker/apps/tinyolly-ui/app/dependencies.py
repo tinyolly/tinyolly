@@ -4,7 +4,6 @@ from functools import lru_cache
 
 from tinyolly_common import Storage
 
-from .managers.alerts import AlertManager
 from .managers.websocket import ConnectionManager
 
 
@@ -16,7 +15,6 @@ def get_storage() -> Storage:
 
 # Singleton instances
 _connection_manager = None
-_alert_manager = None
 
 
 def get_connection_manager() -> ConnectionManager:
@@ -26,10 +24,3 @@ def get_connection_manager() -> ConnectionManager:
         _connection_manager = ConnectionManager()
     return _connection_manager
 
-
-def get_alert_manager() -> AlertManager:
-    """Get alert manager (singleton)"""
-    global _alert_manager
-    if _alert_manager is None:
-        _alert_manager = AlertManager()
-    return _alert_manager

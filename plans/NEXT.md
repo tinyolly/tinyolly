@@ -26,7 +26,7 @@ Imported dashboards live in memory on purpose. Metrics have their own share of t
 
 ## Gotchas
 - `tinyolly-common` is baked into the `tinyolly/python-base` image: rebuild it, not just the UI or receiver
-  (`misc/k8s/04-rebuild+deploy-ui.sh` does for the UI; the receiver needs its own build).
+  (`k8s/04-rebuild-ui.sh` does for the UI; the receiver needs its own build).
 - Before an SRE demo shift, let old errors age out or clear telemetry, or they cause false positives.
 - The SRE agent pod has a 256Mi limit: don't run heavy scripts inside it.
 - `scripts/make-otel-demo-images.py` injects `paymentFailure` into the running demo.

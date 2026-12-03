@@ -1,6 +1,6 @@
 ---
 title: "MCP Server (deployment)"
-description: "Run the TinyOlly MCP server so AI agents can query your telemetry: Docker Compose, Kubernetes (kind), or standalone, and how to connect Claude Code, Claude Desktop and Zed"
+description: "Run the TinyOlly MCP server so AI agents can query your telemetry: Kubernetes (kind) or standalone, and how to connect Claude Code, Claude Desktop and Zed"
 ---
 
 # MCP Server
@@ -26,7 +26,7 @@ curl -s -X POST http://127.0.0.1:8765/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"check","version":"1"}}}'
 ```
 
-Docker: `docker ps --filter name=tinyolly-mcp`. Kubernetes: `kubectl get deploy tinyolly-mcp`.
+`kubectl get deploy tinyolly-mcp`
 
 ## Connect a client
 
@@ -50,10 +50,10 @@ claude mcp add --transport http tinyolly http://127.0.0.1:8765/mcp
 
 ## Rebuild after changes
 
-The server is deployed by `k8s/02-deploy-tinyolly.sh`. After changing `docker/apps/tinyolly-mcp` or `docs/`, rebuild it and restart your client:
+The server is deployed by `k8s/01-deploy-tinyolly.sh`. After changing `docker/apps/tinyolly-mcp` or `docs/`, rebuild it and restart your client:
 
 ```bash
-k8s/05-rebuild+deploy-mcp.sh
+k8s/05-rebuild-mcp.sh
 ```
 
 A kind cluster created before the 8765 mapping in `scripts/kind-config.yaml` cannot gain a host port; bridge it instead (Colima docker context):

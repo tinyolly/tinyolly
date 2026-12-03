@@ -1,175 +1,32 @@
-# TinyOlly Build Scripts
+# Building TinyOlly images
 
-Centralized build scripts for all TinyOlly Docker images.
+| Goal | Command |
+|---|---|
+| Build core images and load them into the kind cluster | `local/build-core-kind.sh` |
+| Log in to Docker Hub (once) | `dockerhub/01-login.sh` |
+| Build locally, native arch, nothing pushed | `dockerhub/02-build.sh <target> [version]` |
+| Build for linux/amd64 + linux/arm64 and push | `dockerhub/03-push.sh <target> [version]` |
 
-## Directory Structure
+Targets:
 
-```
-build/
-├── README.md
-├── dockerhub/                     # Build & push to Docker Hub
-│   ├── 01-login.sh                # Step 1: Login to Docker Hub
-│   ├── 02-build-all.sh            # Step 2: Build all images
-│   ├── 02-build-core.sh           # Step 2: Build core images
-│   ├── 02-build-ui.sh             # Step 2: Build UI only (quick iteration)
-│   ├── 02-build-sre.sh            # Step 2: Build the TinyOlly AI SRE Agent image
-│   ├── 03-push-all.sh             # Step 3: Push all images
-│   ├── 03-push-core.sh            # Step 3: Push core images
-│   ├── 03-push-ui.sh              # Step 3: Push UI only
-│   └── 03-push-sre.sh             # Step 3: Push the TinyOlly AI SRE Agent image
-└── local/                         # Local builds (kind)
-    └── build-core-kind.sh
-```
+| Target | Images (`tinyolly/…`) |
+|---|---|
+| `core` | `python-base`, `otlp-receiver`, `ui`, `mcp`, `opamp-server`, `otel-supervisor` |
+| `ui` | `ui` (quick iteration; a push needs `python-base:<version>` on Docker Hub already) |
+| `sre` | `sre`, the AI SRE agent (`k8s/02-deploy-sre.sh`) |
+| `agents` | `agents-shopbot`, `agents-website-fetcher`, for the agentgateway add-on (needs the `agentgateway-demo` repo next to this one, or `AGW_DEMO_DIR`) |
+| `all` | `core` + `sre` (what a release publishes) |
 
-## Quick Start - Docker Hub
+How the builds behave:
+- A version other than `latest` is tagged as both `<version>` and `latest`.
+- `ui` and `otlp-receiver` are built `FROM tinyolly/python-base:<version>` (`BASE_IMAGE` build arg).
+- Builds are cached; set `NO_CACHE=1` for a clean build.
+- Local runs use the Colima daemon (`colima-tinyolly` context). Pushes create a `tinyolly-multiarch` buildx builder (docker-container driver) on it.
 
-```bash
-cd build/dockerhub
-
-# Step 1: Login to Docker Hub
-./01-login.sh
-
-# Step 2: Build images locally
-./02-build-all.sh v2.1.0       # All images
-# or
-./02-build-core.sh v2.1.0      # Core only
-# or
-./02-build-ui.sh v2.1.0        # UI only (quick iteration)
-
-# Step 3: Push to Docker Hub
-./03-push-all.sh v2.1.0        # All images
-# or
-./03-push-core.sh v2.1.0       # Core only
-# or
-./03-push-ui.sh v2.1.0         # UI only
-```
-
-## Quick Start - Local (kind)
-
-```bash
-cd build/local
-
-./build-core-kind.sh       # Core images
-```
-
-## Scripts Reference
-
-### Step 1: Login
-
-| Script | Description |
-|--------|-------------|
-| `01-login.sh` | Login to Docker Hub |
-
-### Step 2: Build
-
-| Script | Description |
-|--------|-------------|
-| `02-build-all.sh` | Build all images locally |
-| `02-build-core.sh` | Build core TinyOlly images |
-| `02-build-ui.sh` | Build UI image only (quick iteration) |
-| `02-build-sre.sh` | Build the TinyOlly AI SRE Agent image (`tinyolly/sre`) |
-
-### Step 3: Push
-
-| Script | Description |
-|--------|-------------|
-| `03-push-all.sh` | Push all images to Docker Hub |
-| `03-push-core.sh` | Push core images |
-| `03-push-ui.sh` | Push UI image only |
-| `03-push-sre.sh` | Push the TinyOlly AI SRE Agent image |
-
-## Images Reference
-
-### Core Images
-
-| Image | Description |
-|-------|-------------|
-| `tinyolly/python-base` | Shared Python base image |
-| `tinyolly/ui` | Web UI |
-| `tinyolly/otlp-receiver` | OTLP receiver service |
-| `tinyolly/opamp-server` | OpAMP configuration server |
-| `tinyolly/otel-supervisor` | OTel Collector supervisor |
-| `tinyolly/sre` | TinyOlly AI SRE Agent (opt-in; `k8s/06-rebuild+deploy-sre.sh`) |
-
-The old demo apps' images (demo, eBPF demo, AI agent demo) and their build scripts are in `archive/build/`.
-
-## Build Behavior
-
-- **Build scripts**: Use `--no-cache` for fresh builds, `--load` to keep locally
-- **Push scripts**: Push both `:version` and `:latest` tags
-- **Native arch**: images are built for the host architecture (arm64 on Apple Silicon), always on the Colima daemon (`colima-tinyolly` context)
-
-## Environment Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
+| Variable | Default | Meaning |
+|---|---|---|
 | `DOCKER_HUB_ORG` | `tinyolly` | Docker Hub organization |
+| `PLATFORMS` | `linux/amd64,linux/arm64` | platforms for `03-push.sh` |
+| `NO_CACHE` | unset | `1` builds without cache |
 
-## CI/CD Integration
-
-### GitHub Actions
-
-```yaml
-name: Build and Push Images
-
-on:
-  release:
-    types: [published]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build images
-        run: ./build/dockerhub/02-build-all.sh ${{ github.ref_name }}
-
-      - name: Push images
-        run: ./build/dockerhub/03-push-all.sh ${{ github.ref_name }}
-```
-
-### Required Secrets
-
-| Secret | Description |
-|--------|-------------|
-| `DOCKERHUB_USERNAME` | Docker Hub username |
-| `DOCKERHUB_TOKEN` | Docker Hub access token |
-
-### Creating a Docker Hub Access Token
-
-1. Go to https://hub.docker.com/settings/security
-2. Click "New Access Token"
-3. Name it `tinyolly-ci` with Read & Write permissions
-4. Add as repository secret
-
-## Manual Release Checklist
-
-```bash
-cd build/dockerhub
-
-# Step 1: Login
-./01-login.sh
-
-# Step 2: Build all images
-./02-build-all.sh v2.1.0
-
-# Step 3: Push to Docker Hub
-./03-push-all.sh v2.1.0
-
-# Step 4: Verify
-docker pull tinyolly/ui:v2.1.0
-
-# Step 5: Test the Kubernetes deployment
-cd ../../k8s
-./02-deploy-tinyolly.sh
-```
+**Releases:** `../release.sh vX.Y.Z` tags and publishes a GitHub release. That triggers `.github/workflows/release.yml`, which runs `03-push.sh all <tag>`.

@@ -1,6 +1,6 @@
 # Container restarts and readiness as metrics (OTLP -> otel-collector), for the AI SRE Agent's `restarts` detector.
 # Kubernetes only, so it is a collector of its own rather than part of docker/otelcol-configs. Keep one replica.
-# Applied by k8s/06-rebuild+deploy-sre.sh; remove with: kubectl delete -f k8s/tinyolly-k8s-state.yaml
+# Applied by k8s/02-deploy-sre.sh; remove with: kubectl delete -f k8s/tinyolly-k8s-state.yaml
 apiVersion: v1
 kind: ServiceAccount
 metadata: {name: tinyolly-k8s-state}

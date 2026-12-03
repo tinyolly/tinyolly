@@ -24,11 +24,8 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build all images
-        run: ./build/dockerhub/02-build-all.sh ${{ github.ref_name }}
-
-      - name: Push all images
-        run: ./build/dockerhub/03-push-all.sh ${{ github.ref_name }}
+      - name: Build and push all images (linux/amd64 + linux/arm64)
+        run: ./build/dockerhub/03-push.sh all ${{ github.ref_name }}
 
       - name: Verify images
         run: |

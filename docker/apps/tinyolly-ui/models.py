@@ -229,21 +229,3 @@ class AdminStatsResponse(BaseModel):
     uptime: Optional[str] = Field(None, description="TinyOlly uptime")
 
 
-class AlertRule(BaseModel):
-    """Alert rule configuration"""
-    name: str = Field(..., description="Alert rule name")
-    type: Literal["span_error", "metric_threshold"] = Field(..., description="Alert type")
-    enabled: bool = Field(default=True, description="Whether alert is enabled")
-    webhook_url: str = Field(..., description="Webhook URL to send alerts to")
-    # For span_error type
-    service_filter: Optional[str] = Field(None, description="Filter by service name (span_error only)")
-    # For metric_threshold type
-    metric_name: Optional[str] = Field(None, description="Metric name to monitor (metric_threshold only)")
-    threshold: Optional[float] = Field(None, description="Threshold value (metric_threshold only)")
-    comparison: Optional[Literal["gt", "lt", "eq"]] = Field(None, description="Comparison operator (metric_threshold only)")
-
-
-class AlertConfig(BaseModel):
-    """Alert configuration response"""
-    rules: List[AlertRule] = Field(default_factory=list, description="Configured alert rules")
-

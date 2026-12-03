@@ -9,8 +9,7 @@ from tinyolly_common import Storage
 
 from ..core.request_limits import read_json_body
 from ..core.telemetry import get_metrics
-from ..dependencies import get_alert_manager, get_storage
-from ..managers.alerts import AlertManager
+from ..dependencies import get_storage
 
 router = APIRouter(prefix="/v1", tags=["Ingestion"])
 
@@ -41,7 +40,6 @@ def get_ingestion_metrics():
 async def ingest_traces(
     request: Request,
     storage: Storage = Depends(get_storage),
-    alert_manager: AlertManager = Depends(get_alert_manager)
 ):
     """
     Accept traces in OTLP JSON format (OpenTelemetry Protocol).
@@ -97,10 +95,6 @@ async def ingest_traces(
         # Track ingestion metrics
         metrics["ingestion_counter"].add(len(spans_to_store), {"type": "spans"})
         metrics["storage_operations_counter"].add(1, {"operation": "store_spans", "count": len(spans_to_store)})
-
-        # Check for span errors and trigger alerts
-        for span in spans_to_store:
-            await alert_manager.check_span_error(span)
 
     return {'status': 'ok'}
 

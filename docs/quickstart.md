@@ -12,7 +12,7 @@ brew install colima docker kubectl kind helm
 git clone https://github.com/tinyolly/tinyolly && cd tinyolly
 ./scripts/colima-up.sh
 ./scripts/kind-up.sh
-./k8s/02-deploy-tinyolly.sh
+./k8s/01-deploy-tinyolly.sh
 kubectl get pods
 ```
 
