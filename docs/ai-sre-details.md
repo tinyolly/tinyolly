@@ -23,7 +23,7 @@ On the demo's flags, the shift uses the `flagd-ui` API inside the cluster, so ch
 
 | Preset | Default model | Enable it |
 |---|---|---|
-| Local (Ollama), **default** | `qwen3.8:27b-mtp-q4_K_M` | `SRE_LLM_URL` (any OpenAI-compatible endpoint) and `SRE_MODEL` on `k8s/02-deploy-sre.sh` (pass them on every run) |
+| Local (Ollama), **default** | `qwen3.8:27b-mtp-q4_K_M` | `SRE_LLM_URL` (any OpenAI-compatible endpoint) and `SRE_MODEL` on `k8s/02-deploy-sre.sh` (pass them on every run, or put them in an untracked `sre.env`: copy `sre.env.example`) |
 | OpenAI | `gpt-5` (`SRE_OPENAI_MODEL`) | `OPENAI_API_KEY` in the secret below |
 | Claude | `claude-opus-5-5` (`SRE_ANTHROPIC_MODEL`) | `ANTHROPIC_API_KEY` in the secret below |
 

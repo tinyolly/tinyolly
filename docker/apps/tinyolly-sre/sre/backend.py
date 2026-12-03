@@ -20,7 +20,9 @@ class Backend:
     mcp_allow: set[str] | None = None   # tool allowlist; None = every tool the server lists (it must be read-only)
 
     # never offered: TinyOlly's docs and playbooks describe the demo's faults, so the agent would read the answers
-    mcp_deny: frozenset[str] = frozenset({"list_docs", "search_docs", "read_doc", "list_skills", "get_skill"})
+    # nor the chart tools: they return images the agent cannot use, and save_to writes files
+    mcp_deny: frozenset[str] = frozenset({"list_docs", "search_docs", "read_doc", "list_skills", "get_skill",
+                                          "chart_metric", "chart_service_map", "chart_map_diff", "chart_trace_path"})
 
     def usable(self, tools: list[dict]) -> list[dict]:
         return [t for t in tools if t["name"] not in self.mcp_deny and (self.mcp_allow is None or t["name"] in self.mcp_allow)]

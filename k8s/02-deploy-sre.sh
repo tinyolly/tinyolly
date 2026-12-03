@@ -26,8 +26,10 @@ if [ -n "$BUILD" ] || ! docker manifest inspect tinyolly/sre:latest >/dev/null 2
 fi
 kubectl apply -f k8s/tinyolly-k8s-state.yaml               # container restarts and readiness, for the restarts detector
 kubectl apply -f k8s/tinyolly-sre.yaml                        # resets the model settings to the manifest's defaults
+[ ! -f sre.env ] || source ./sre.env                          # untracked local model settings (see sre.env.example)
 MODEL_ENV=(${SRE_LLM_URL:+"LLM_URL=$SRE_LLM_URL"} ${SRE_MODEL:+"MODEL=$SRE_MODEL"} ${SRE_PRESET:+"LLM_PRESET=$SRE_PRESET"})
 [ "${#MODEL_ENV[@]}" -eq 0 ] || kubectl set env deploy/tinyolly-sre "${MODEL_ENV[@]}"
+[ -n "${SRE_LLM_URL:-}" ] || [ "${SRE_PRESET:-local}" != local ] || echo "WARNING: SRE_LLM_URL is not set (see sre.env.example): the local model will not be reachable." >&2
 # Before the shift settings, so the shift starts after the add-on is in. This script restarts the agent anyway.
 [ -z "$AGENTS" ] || SHIFT_OK=1 "$ADDON"
 QUICK_ENV=(DEMO_PROFILE=quick DEMO_GAP_SECONDS=20,30 DETECT_SECONDS=5 WARMUP_SECONDS=20 BASELINE_POLLS=6 DETECT_CONFIRM_POLLS=2

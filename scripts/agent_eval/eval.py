@@ -67,7 +67,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--scenarios", default=",".join(SCENARIOS), help="comma-separated: " + ", ".join(SCENARIOS))
     ap.add_argument("--model", default=os.environ.get("LOCAL_MODEL", "qwen3.8:27b-mtp-q4_K_M"))
-    ap.add_argument("--base", default=os.environ.get("LOCAL_BASE", "http://192.168.68.71:11434"))
+    ap.add_argument("--base", default=os.environ.get("LOCAL_BASE", "http://localhost:11434"))
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--max-steps", type=int, default=10)
     ap.add_argument("--no-skill-hint", action="store_true", help="do not tell the agent a playbook skill exists")

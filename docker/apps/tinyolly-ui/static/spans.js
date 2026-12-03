@@ -1,7 +1,7 @@
 /**
  * Spans Module - Handles span list and detail views with service filtering
  */
-import { formatTime, formatTraceId, formatDuration, copyToClipboard, downloadJson, getStatusCodeColor, formatRoute, renderJsonDetailView, renderActionButton, renderEmptyState, filterTableRows, getAttributeValue, navigateToTabWithFilter, copyJsonWithFeedback, downloadTelemetryJson, smoothScrollTo, extractServiceName, closeAllExpandedItems, renderTableHeader, renderLimitNote, preserveSearchFilter, setupCopyableIds, spanStatusLabel } from './utils.js';
+import { formatTime, formatTraceId, formatDuration, copyToClipboard, downloadJson, getStatusCodeColor, formatRoute, renderJsonDetailView, renderActionButton, renderEmptyState, filterTableRows, getAttributeValue, navigateToTabWithFilter, copyJsonWithFeedback, downloadTelemetryJson, smoothScrollTo, extractServiceName, closeAllExpandedItems, renderTableHeader, renderLimitNote, preserveSearchFilter, setupCopyableIds, spanStatusLabel , escapeHtml } from './utils.js';
 
 let currentSpanDetail = null;
 let currentSpanData = null;
@@ -46,17 +46,17 @@ export function renderSpans(spans) {
 
         return `
             <div class="span-row-wrapper">
-                <div class="trace-item data-table-row" data-span-id="${span.span_id}">
+                <div class="trace-item data-table-row" data-span-id="${escapeHtml(span.span_id)}">
                     <div class="trace-time text-mono text-muted" style="flex: 0 0 100px;">${startTime}</div>
-                    <div class="span-service text-truncate" style="flex: 0 0 120px;" title="${serviceName}">${serviceName}</div>
-                    <div class="trace-id text-mono text-muted" style="flex: 0 0 260px; font-size: 0.9em;"><span class="copyable-id" data-copy="${span.trace_id}" title="Click to copy">${displayTraceId}</span></div>
-                    <div class="span-id text-mono text-muted" style="flex: 0 0 180px; font-size: 0.9em;"><span class="copyable-id" data-copy="${span.span_id}" title="Click to copy">${displaySpanId}</span></div>
+                    <div class="span-service text-truncate" style="flex: 0 0 120px;" title="${escapeHtml(serviceName)}">${escapeHtml(serviceName)}</div>
+                    <div class="trace-id text-mono text-muted" style="flex: 0 0 260px; font-size: 0.9em;"><span class="copyable-id" data-copy="${escapeHtml(span.trace_id)}" title="Click to copy">${escapeHtml(displayTraceId)}</span></div>
+                    <div class="span-id text-mono text-muted" style="flex: 0 0 180px; font-size: 0.9em;"><span class="copyable-id" data-copy="${escapeHtml(span.span_id)}" title="Click to copy">${escapeHtml(displaySpanId)}</span></div>
                     <div class="trace-duration text-muted" style="flex: 0 0 80px; text-align: right;">${formatDuration(span.duration_ms)}</div>
-                    <div class="trace-method text-primary font-bold text-truncate" style="flex: 0 0 70px;">${method}</div>
+                    <div class="trace-method text-primary font-bold text-truncate" style="flex: 0 0 70px;">${escapeHtml(method)}</div>
                     <div class="trace-name font-medium text-truncate" style="flex: 1;">${route}</div>
-                    <div class="trace-status font-medium" style="flex: 0 0 60px; text-align: right; color: ${statusColor};">${status || '-'}</div>
+                    <div class="trace-status font-medium" style="flex: 0 0 60px; text-align: right; color: ${statusColor};">${escapeHtml(status || '-')}</div>
                 </div>
-                <div class="span-detail-inline" id="span-detail-${span.span_id}" style="display: none;"></div>
+                <div class="span-detail-inline" id="span-detail-${escapeHtml(span.span_id)}" style="display: none;"></div>
             </div>
         `;
     }).join('');
@@ -207,9 +207,9 @@ function showSpanDetail(spanId, spans) {
     `;
 
     const title = `
-        Span: ${span.name} 
+        Span: ${escapeHtml(span.name)}
         <span style="font-weight: normal; color: var(--text-muted); font-size: 0.9em; margin-left: 8px; font-family: 'JetBrains Mono', monospace;">
-            (spanId: ${formatTraceId(span.span_id)})
+            (spanId: ${escapeHtml(formatTraceId(span.span_id))})
         </span>
     `;
 

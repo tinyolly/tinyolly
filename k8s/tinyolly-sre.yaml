@@ -19,7 +19,7 @@ spec:
         env:
         - {name: TINYOLLY_URL, value: "http://tinyolly-ui:5002"}
         - {name: TINYOLLY_MCP_URL, value: "http://tinyolly-mcp:8765/mcp"}
-        - {name: LLM_URL, value: "http://192.168.68.71:11434/v1"}
+        - {name: LLM_URL, value: "http://your-ollama-host:11434/v1"}   # set SRE_LLM_URL (see sre.env.example)
         - {name: MODEL, value: "qwen3.8:27b-mtp-q4_K_M"}
         - {name: LLM_PRESET, value: "local"}
         - {name: TINYOLLY_PUBLIC_URL, value: "http://localhost:5005"}

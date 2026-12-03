@@ -1,7 +1,7 @@
 /**
  * Logs Module - Handles log list, filtering, and detail views
  */
-import { formatTraceId, copyToClipboard, downloadJson, formatTimestamp, renderJsonDetailView, getSeverityColor, renderActionButton, renderEmptyState, filterTableRows, copyJsonWithFeedback, downloadTelemetryJson, closeAllExpandedItems, renderTableHeader, renderLimitNote, preserveSearchFilter, setupCopyableIds } from './utils.js';
+import { formatTraceId, copyToClipboard, downloadJson, formatTimestamp, renderJsonDetailView, getSeverityColor, renderActionButton, renderEmptyState, filterTableRows, copyJsonWithFeedback, downloadTelemetryJson, closeAllExpandedItems, renderTableHeader, renderLimitNote, preserveSearchFilter, setupCopyableIds , escapeHtml } from './utils.js';
 
 const MAX_LOGS_IN_MEMORY = 1000; // Prevent unbounded memory growth
 let currentLogs = [];
@@ -77,15 +77,15 @@ function renderLogList(container, logsToShow, totalLogs) {
         return `
             <div class="log-row data-table-row" data-log-index="${index}">
                 <div class="log-timestamp text-mono" style="flex: 0 0 100px;">${timestamp}</div>
-                <div class="text-main font-medium text-truncate" style="flex: 0 0 120px;" title="${log.service_name || log.service || ''}">${log.service_name || log.service || '-'}</div>
-                <div class="log-severity ${severity}" style="flex: 0 0 60px;">${severity}</div>
-                <div class="text-mono text-truncate" style="flex: 0 0 180px; font-size: 10px;" title="${traceId || ''}">
-                    ${traceId ? `<a class="log-trace-link text-mono copyable-id" data-trace-id="${traceId}" data-copy="${traceId}" title="Click to copy, navigate to trace">${formatTraceId(traceId)}</a>` : '<span class="text-muted">-</span>'}
+                <div class="text-main font-medium text-truncate" style="flex: 0 0 120px;" title="${escapeHtml(log.service_name || log.service || '')}">${escapeHtml(log.service_name || log.service || '-')}</div>
+                <div class="log-severity ${escapeHtml(severity)}" style="flex: 0 0 60px;">${escapeHtml(severity)}</div>
+                <div class="text-mono text-truncate" style="flex: 0 0 180px; font-size: 10px;" title="${escapeHtml(traceId || '')}">
+                    ${traceId ? `<a class="log-trace-link text-mono copyable-id" data-trace-id="${escapeHtml(traceId)}" data-copy="${escapeHtml(traceId)}" title="Click to copy, navigate to trace">${escapeHtml(formatTraceId(traceId))}</a>` : '<span class="text-muted">-</span>'}
                 </div>
-                <div class="text-mono text-truncate" style="flex: 0 0 140px; font-size: 10px;" title="${spanId || ''}">
-                    ${spanId ? `<a class="log-span-link text-mono copyable-id" data-span-id="${spanId}" data-copy="${spanId}" title="Click to copy, navigate to span">${formatTraceId(spanId)}</a>` : '<span class="text-muted">-</span>'}
+                <div class="text-mono text-truncate" style="flex: 0 0 140px; font-size: 10px;" title="${escapeHtml(spanId || '')}">
+                    ${spanId ? `<a class="log-span-link text-mono copyable-id" data-span-id="${escapeHtml(spanId)}" data-copy="${escapeHtml(spanId)}" title="Click to copy, navigate to span">${escapeHtml(formatTraceId(spanId))}</a>` : '<span class="text-muted">-</span>'}
                 </div>
-                <div class="text-main" style="flex: 1; min-width: 200px; word-break: break-word;">${log.message || ''}</div>
+                <div class="text-main" style="flex: 1; min-width: 200px; word-break: break-word;">${escapeHtml(log.message || '')}</div>
             </div>
         `;
     }).join('');

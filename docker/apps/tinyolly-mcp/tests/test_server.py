@@ -197,7 +197,8 @@ def test_unreachable_api_gives_clear_error(monkeypatch):
         server._api("/api/traces")
 
 
-def test_image_result_saves_png(tmp_path):
+def test_image_result_saves_png(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "SAVE_ROOT", tmp_path.resolve())
     out = server._image_result(b"\x89PNGdata", "cap", str(tmp_path / "sub" / "m.png"))
     assert (tmp_path / "sub" / "m.png").read_bytes() == b"\x89PNGdata"
     assert "Saved to" in out[1]
@@ -566,3 +567,18 @@ def test_resource_health_reports_cpu_percent(api):
     api["/api/metrics/query"] = lambda name, **k: {"series": [
         {"resource": {"service.name": "ad"}, "datapoints": [{"value": 0.4}, {"value": 0.6}]}]} if name == "jvm.cpu.recent_utilization" else {"series": []}
     assert call(server.resource_health)["services"] == [{"service": "ad", "cpu_avg_pct": 50.0, "cpu_max_pct": 60.0, "cpu_last_pct": 60.0}]
+
+
+def test_chart_save_to_is_confined_to_png_files_under_the_save_dir(tmp_path, monkeypatch):
+    import pytest
+    monkeypatch.setattr(server, "SAVE_ROOT", tmp_path.resolve())
+    assert server._save_path("charts/map.png") == tmp_path.resolve() / "charts" / "map.png"
+    assert server._save_path(str(tmp_path / "a.PNG")).name == "a.PNG"
+    for bad in ("../escape.png", "/etc/cron.d/x.png", str(tmp_path / "notes.txt"), "~/.bashrc"):
+        with pytest.raises(ValueError):
+            server._save_path(bad)
+    (tmp_path / "link.png").symlink_to(tmp_path.parent / "outside.png")   # resolved before the containment check
+    with pytest.raises(ValueError):
+        server._save_path("link.png")
+    out = server._image_result(b"\x89PNG", "cap", save_to="../../x.png")
+    assert "Could not save" in out[1] and not (tmp_path.parent.parent / "x.png").exists()

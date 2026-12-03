@@ -74,3 +74,6 @@ docker/apps/*/build/
 
 # agent eval output
 eval-results.json
+
+# local model settings for k8s/02-deploy-sre.sh
+sre.env

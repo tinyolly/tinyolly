@@ -47,6 +47,20 @@ def test_metric_endpoint_label_is_the_route_template(app_client):
     assert rec["request_counter"].last[0][1]["endpoint"] == "unmatched"
 
 
+# ---- cross-site guard -----------------------------------------------------------------------------------
+def test_cross_site_posts_are_refused_but_scripts_and_same_origin_pass(app_client):
+    c, calls, _ = app_client
+    assert c.post("/api/reset", headers={"origin": "https://evil.example"}).status_code == 403
+    assert c.post("/api/reset", headers={"origin": "null"}).status_code == 403
+    assert c.post("/api/reset", headers={"sec-fetch-site": "cross-site"}).status_code == 403
+    assert calls == []                                               # the handler never ran
+    assert c.post("/api/reset").status_code == 200                   # curl / MCP / SRE: no Origin
+    assert c.post("/api/reset", headers={"origin": "http://testserver"}).status_code == 200   # the UI itself
+    assert c.get("/api/traces/x", headers={"origin": "https://evil.example"}).status_code == 200
+    r = c.get("/api/traces/x", headers={"origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in r.headers           # no CORS: other sites cannot read responses
+
+
 # ---- websocket manager ----------------------------------------------------------------------------------
 class _WS:
     def __init__(self, mgr=None, drop=None):

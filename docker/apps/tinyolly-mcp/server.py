@@ -861,15 +861,36 @@ def search_spans(service: str | None = None, errors_only: bool = False, min_dura
     return _out({"matched": len(out), "returned": len(rows), "spans": rows})
 
 
+# Where chart tools may save PNGs (save_to). Default: the user's home directory (stdio mode on a laptop).
+SAVE_ROOT = Path(os.getenv("MCP_SAVE_DIR") or Path.home()).expanduser().resolve()
+
+
+def _save_path(save_to: str) -> Path:
+    """Resolve save_to to a .png path inside SAVE_ROOT, or raise ValueError. Tool arguments come from a model that
+    may have read attacker-controlled telemetry, so the server must not write arbitrary files."""
+    path = Path(save_to).expanduser()
+    if not path.is_absolute():
+        path = SAVE_ROOT / path
+    path = path.resolve()
+    if path.suffix.lower() != ".png":
+        raise ValueError("save_to must end in .png")
+    if not path.is_relative_to(SAVE_ROOT):
+        raise ValueError(f"save_to must be inside {SAVE_ROOT} (MCP_SAVE_DIR)")
+    if path.exists() and not path.is_file():
+        raise ValueError("save_to must be a regular file")
+    return path
+
+
 def _image_result(png: bytes, caption: str, save_to: str | None = None):
-    """Image plus caption. save_to also writes the PNG to that path so the user can open it full size."""
+    """Image plus caption. save_to also writes the PNG (a .png path inside MCP_SAVE_DIR, default home) so the user
+    can open it full size."""
     if save_to:
         try:
-            path = Path(save_to).expanduser()
+            path = _save_path(save_to)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(png)
             caption += f" Saved to {path}."
-        except OSError as e:
+        except (OSError, ValueError) as e:
             caption += f" Could not save to {save_to}: {e}."
     return [Image(data=png, format="png"), caption]
 

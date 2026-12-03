@@ -1,6 +1,7 @@
 /**
  * Service Map Module - Renders service dependency graph using Cytoscape.js
  */
+import { escapeHtml } from './utils.js';
 import { formatMs, fmtNum, graphSignature, filterSelfServices, buildElements, HEALTH_FAILING, HEALTH_DEGRADED } from './serviceMapUtils.js';
 
 let cy = null;
@@ -232,7 +233,7 @@ export function renderServiceMap(graph) {
 
         let html = `
             <div style="margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9;">
-                <span style="background: ${data.color}; color: white; text-shadow: 0 0 3px #100D0B; padding: 2px 6px; border-radius: 4px; font-size: 10px; text-transform: uppercase;">${data.type}</span>
+                <span style="background: ${data.color}; color: white; text-shadow: 0 0 3px #100D0B; padding: 2px 6px; border-radius: 4px; font-size: 10px; text-transform: uppercase;">${escapeHtml(data.type)}</span>
             </div>
         `;
 
@@ -272,29 +273,28 @@ export function renderServiceMap(graph) {
         }
 
         // Add navigation buttons
-        const safeLabel = data.label.replace(/'/g, "\\'");
         html += `
             <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 8px;">
-                <button onclick="window.viewServiceCatalog('${safeLabel}');"
+                <button data-nav="viewServiceCatalog"
                     style="width: 100%; padding: 6px; background: var(--primary); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 500; transition: all 0.2s;">
                     <span>Service Catalog</span>
                 </button>
                 <div style="display: flex; gap: 8px;">
-                    <button onclick="window.viewServiceTraces('${safeLabel}');"
+                    <button data-nav="viewServiceTraces"
                         style="flex: 1; padding: 6px; background: var(--primary); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 500; transition: all 0.2s;">
                         <span>Traces</span>
                     </button>
-                    <button onclick="window.viewServiceSpans('${safeLabel}');"
+                    <button data-nav="viewServiceSpans"
                         style="flex: 1; padding: 6px; background: var(--primary); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 500; transition: all 0.2s;">
                         <span>Spans</span>
                     </button>
                 </div>
                 <div style="display: flex; gap: 8px;">
-                    <button onclick="window.viewServiceLogs('${safeLabel}');"
+                    <button data-nav="viewServiceLogs"
                         style="flex: 1; padding: 6px; background: var(--primary); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 500; transition: all 0.2s;">
                         <span>Logs</span>
                     </button>
-                    <button onclick="window.viewMetricsForService('${safeLabel}');"
+                    <button data-nav="viewMetricsForService"
                         style="flex: 1; padding: 6px; background: var(--primary); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 500; transition: all 0.2s;">
                         <span>Metrics</span>
                     </button>
@@ -303,6 +303,10 @@ export function renderServiceMap(graph) {
         `;
 
         content.innerHTML = html;
+        // Listeners rather than inline onclick: service names are untrusted telemetry.
+        content.querySelectorAll('button[data-nav]').forEach(btn => {
+            btn.addEventListener('click', () => window[btn.dataset.nav](data.label));
+        });
         panel.style.display = 'block';
     });
 

@@ -1,10 +1,12 @@
 """HTTP middleware configuration"""
 
+import os
 import time
+from urllib.parse import urlsplit
 
 from fastapi import Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 
 from .telemetry import get_metrics
 
@@ -19,6 +21,34 @@ def endpoint_label(request: Request) -> str:
     if request.url.path.startswith("/static/"):
         return "/static/*"
     return "unmatched"
+
+
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+# Extra browser origins allowed to call mutating endpoints (comma-separated, e.g. "http://localhost:3000").
+EXTRA_ORIGINS = {o.strip().rstrip("/") for o in os.getenv("TINYOLLY_ALLOWED_ORIGINS", "").split(",") if o.strip()}
+
+
+def cross_site_rejection(request: Request) -> str | None:
+    """Why a state-changing request must be refused as cross-site, or None to allow it.
+
+    TinyOlly has no auth, so any web page open in the presenter's browser could otherwise POST to it (push a
+    collector config that exports telemetry elsewhere, reset data). Browsers always send Origin (and
+    Sec-Fetch-Site) on cross-origin POSTs; curl, the MCP server and the SRE agent send neither and pass.
+    The UI itself is same-origin. There is no CORS middleware, so other origins cannot read responses either.
+    """
+    if request.method in SAFE_METHODS:
+        return None
+    origin = request.headers.get("origin")
+    if origin and origin != "null":
+        if origin.rstrip("/") in EXTRA_ORIGINS:
+            return None
+        if urlsplit(origin).netloc.lower() != request.headers.get("host", "").lower():
+            return f"cross-origin request from {origin} refused"
+    elif origin == "null":
+        return "request from an opaque origin refused"
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        return "cross-site request refused"
+    return None
 
 
 def setup_middleware(app):
@@ -68,13 +98,13 @@ def setup_middleware(app):
             })
             raise
     
-    # CORS: open (local-only deployment)
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    @app.middleware("http")
+    async def same_origin_guard(request: Request, call_next):
+        """Refuse state-changing requests that a browser sent from another site (see cross_site_rejection)."""
+        reason = cross_site_rejection(request)
+        if reason:
+            return JSONResponse({"detail": reason}, status_code=403)
+        return await call_next(request)
     
     # Add GZip compression middleware
     app.add_middleware(GZipMiddleware, minimum_size=1000)

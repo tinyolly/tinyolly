@@ -1,7 +1,7 @@
 /**
  * Traces Module - Handles trace list and waterfall visualization
  */
-import { formatTime, formatTraceId, formatDuration, copyToClipboard, downloadJson, getStatusCodeColor, formatRoute, renderJsonDetailView, renderActionButton, renderEmptyState, filterTableRows, getAttributeValue, navigateToTabWithFilter, copyJsonWithFeedback, downloadTelemetryJson, smoothScrollTo, extractServiceName, closeAllExpandedItems, renderTableHeader, renderLimitNote, preserveSearchFilter, setupCopyableIds, spanStatusLabel } from './utils.js';
+import { formatTime, formatTraceId, formatDuration, copyToClipboard, downloadJson, getStatusCodeColor, formatRoute, renderJsonDetailView, renderActionButton, renderEmptyState, filterTableRows, getAttributeValue, navigateToTabWithFilter, copyJsonWithFeedback, downloadTelemetryJson, smoothScrollTo, extractServiceName, closeAllExpandedItems, renderTableHeader, renderLimitNote, preserveSearchFilter, setupCopyableIds, spanStatusLabel , escapeHtml } from './utils.js';
 import { fetchTraceDetail, loadTraces } from './api.js';
 import { renderTraceMap, destroyTraceMap } from './traceMap.js';
 
@@ -51,15 +51,15 @@ export function renderTraces(traces) {
         const serviceName = trace.service_name || trace.root_span_service_name || '-';
 
         return `
-            <div class="trace-item data-table-row" data-trace-id="${trace.trace_id}">
+            <div class="trace-item data-table-row" data-trace-id="${escapeHtml(trace.trace_id)}">
                 <div class="trace-time text-mono text-muted" style="flex: 0 0 100px;">${startTime}</div>
-                <div class="trace-service text-truncate" style="flex: 0 0 120px;" title="${serviceName}">${serviceName}</div>
-                <div class="trace-id text-mono text-muted" style="flex: 0 0 260px; font-size: 0.9em;"><span class="copyable-id" data-copy="${trace.trace_id}" title="Click to copy">${displayTraceId}</span></div>
+                <div class="trace-service text-truncate" style="flex: 0 0 120px;" title="${escapeHtml(serviceName)}">${escapeHtml(serviceName)}</div>
+                <div class="trace-id text-mono text-muted" style="flex: 0 0 260px; font-size: 0.9em;"><span class="copyable-id" data-copy="${escapeHtml(trace.trace_id)}" title="Click to copy">${escapeHtml(displayTraceId)}</span></div>
                 <div class="trace-spans text-muted" style="flex: 0 0 60px; text-align: right;">${trace.span_count}</div>
                 <div class="trace-duration text-muted" style="flex: 0 0 80px; text-align: right;">${formatDuration(trace.duration_ms)}</div>
-                <div class="trace-method text-primary font-bold text-truncate" style="flex: 0 0 70px;">${method}</div>
+                <div class="trace-method text-primary font-bold text-truncate" style="flex: 0 0 70px;">${escapeHtml(method)}</div>
                 <div class="trace-name font-medium text-truncate" style="flex: 1;">${route}</div>
-                <div class="trace-status font-medium" style="flex: 0 0 60px; text-align: right; color: ${statusColor};">${status || '-'}</div>
+                <div class="trace-status font-medium" style="flex: 0 0 60px; text-align: right; color: ${statusColor};">${escapeHtml(status || '-')}</div>
             </div>
         `;
     }).join('');
@@ -209,7 +209,7 @@ export function toggleTraceJSON() {
                 style="color: var(--success); font-size: 12px; display: none; margin-left: 8px;">Copied!</span>
         `;
 
-        const title = `Trace JSON <span style="font-weight: normal; color: var(--text-muted); font-size: 0.9em; margin-left: 8px; font-family: 'JetBrains Mono', monospace;">(traceId: ${formatTraceId(currentTraceId)})</span>`;
+        const title = `Trace JSON <span style="font-weight: normal; color: var(--text-muted); font-size: 0.9em; margin-left: 8px; font-family: 'JetBrains Mono', monospace;">(traceId: ${escapeHtml(formatTraceId(currentTraceId))})</span>`;
 
         jsonView.innerHTML = renderJsonDetailView(currentTraceData, title, buttonsHtml);
         jsonView.style.display = 'block';
@@ -325,7 +325,7 @@ async function renderWaterfall(trace) {
         <div class="json-detail-view" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; margin: 12px 0;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div style="font-size: 14px; font-weight: 600; color: var(--text-main);">
-                    Trace: <span class="copyable-id" data-copy="${trace.trace_id}" title="Click to copy">${displayTraceId}</span>
+                    Trace: <span class="copyable-id" data-copy="${escapeHtml(trace.trace_id)}" title="Click to copy">${escapeHtml(displayTraceId)}</span>
                     <span style="font-weight: normal; color: var(--text-muted); font-size: 0.9em; margin-left: 8px;">
                         ${spans.length} spans - ${traceDurationMs.toFixed(2)}ms total
                     </span>
@@ -363,8 +363,8 @@ async function renderWaterfall(trace) {
         return `
                         <div class="correlated-log-row" style="padding: 6px; border-bottom: 1px solid var(--border-color); font-size: 11px; display: flex; gap: 12px; align-items: start; cursor: pointer;" title="Click to view in Logs tab">
                             <span style="font-family: monospace; color: var(--text-muted); white-space: nowrap;">${timestamp}</span>
-                            <span style="font-weight: 600; color: ${color}; min-width: 50px;">${severity}</span>
-                            <span style="flex: 1; color: var(--text-main);">${log.message || ''}</span>
+                            <span style="font-weight: 600; color: ${color}; min-width: 50px;">${escapeHtml(severity)}</span>
+                            <span style="flex: 1; color: var(--text-main);">${escapeHtml(log.message || '')}</span>
                         </div>
                     `;
     }).join('')}
@@ -398,7 +398,7 @@ async function renderWaterfall(trace) {
         return `
                     <div class="span-row">
                         <div class="span-info">
-                            <div class="span-name" title="${span.name}">${span.name}</div>
+                            <div class="span-name" title="${escapeHtml(span.name)}">${escapeHtml(span.name)}</div>
                             <div class="span-timeline">
                                 <div class="span-bar" data-span-index="${originalIdx}" style="left: ${leftPercent}%; width: ${widthPercent}%;">
                                     ${duration > traceDuration * 0.1 ? (duration / 1_000_000).toFixed(2) + 'ms' : ''}
@@ -473,9 +473,9 @@ function showSpanJson(spanIndex) {
     `;
 
     const title = `
-        Span: ${span.name} 
+        Span: ${escapeHtml(span.name)}
         <span style="font-weight: normal; color: var(--text-muted); font-size: 0.9em; margin-left: 8px; font-family: 'JetBrains Mono', monospace;">
-            (spanId: ${span.spanId || span.span_id})
+            (spanId: ${escapeHtml(span.spanId || span.span_id)})
         </span>
     `;
 

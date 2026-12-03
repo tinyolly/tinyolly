@@ -516,7 +516,7 @@ TinyOlly is designed for local development:
 
 ## Authentication
 
-TinyOlly is a local-only tool and has no authentication, CORS restrictions or origin checks. Do not expose it beyond your machine.
+TinyOlly is a local-only tool and has no authentication. It refuses state-changing requests (POST, PUT, DELETE) that a browser sends from another site, and sends no CORS headers, so other web pages cannot read its API. Scripts and tools without an `Origin` header (curl, the MCP server, the SRE agent) are not affected; `TINYOLLY_ALLOWED_ORIGINS` (comma-separated) admits extra browser origins. Do not expose it beyond your machine.
 
 ---
 

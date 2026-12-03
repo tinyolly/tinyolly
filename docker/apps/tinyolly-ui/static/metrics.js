@@ -2,7 +2,7 @@
  * Metrics Module - OTEL Format with Resources, Attributes, and Exemplars
  */
 console.log("Metrics Module Loaded - Version 2 (Redesigned Table)");
-import { loadChartJs, renderActionButton, copyToClipboard, downloadJson, renderEmptyState, getColorForIndex, createModal, closeModal, formatCount } from './utils.js';
+import { loadChartJs, renderActionButton, copyToClipboard, downloadJson, renderEmptyState, getColorForIndex, createModal, closeModal, formatCount, escapeHtml } from './utils.js';
 
 // State management
 const MAX_METRICS_IN_MEMORY = 1000; // Prevent unbounded memory growth
@@ -165,88 +165,6 @@ function extractResourceKeys() {
     allResourceKeys.add('deployment.environment');
 }
 
-// DISABLED: Metric Labels Filter - Too slow, will be reworked in the future
-async function renderMetricLabelsFilters() {
-    // Function disabled - metric labels filter removed
-    return;
-    /*
-    const filterContainer = document.getElementById('metric-labels-section');
-    if (!filterContainer) return;
-
-    // Fetch all available metric labels (attributes) across all metrics
-    const allAttributeKeys = new Set();
-    const attributeValuesMap = new Map(); // key -> Set of values
-
-    // Fetch attributes for each metric
-    for (const metric of allMetrics) {
-        try {
-            const response = await fetch(`/ api / metrics / ${ metric.name }/attributes`);
-    if (response.ok) {
-        const attributes = await response.json();
-        attributes.forEach(attrObj => {
-            Object.keys(attrObj).forEach(key => {
-                allAttributeKeys.add(key);
-                if (!attributeValuesMap.has(key)) {
-                    attributeValuesMap.set(key, new Set());
-                }
-                const value = attrObj[key];
-                if (value !== undefined && value !== null) {
-                    attributeValuesMap.get(key).add(String(value));
-                }
-            });
-        });
-    }
-} catch (error) {
-    console.warn(`Failed to fetch attributes for ${metric.name}:`, error);
-}
-    }
-
-let html = '<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">';
-html += '<span style="font-weight: 600; font-size: 13px;">Metric Labels:</span>';
-
-// Active filter chips
-for (const [key, value] of Object.entries(activeAttributeFilters)) {
-    html += `
-            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--primary); color: white; border-radius: 16px; font-size: 12px;">
-                <span>${key}: ${value}</span>
-                <button onclick="window.removeMetricLabelFilter('${key}')" style="background: none; border: none; color: white; cursor: pointer; font-size: 14px; padding: 0; line-height: 1;">×</button>
-            </span>
-        `;
-}
-
-// Add filter dropdowns for each attribute key
-if (allAttributeKeys.size > 0) {
-    Array.from(allAttributeKeys).sort().forEach(key => {
-        if (!activeAttributeFilters[key]) {
-            const values = Array.from(attributeValuesMap.get(key) || []).sort();
-            if (values.length > 0) {
-                html += `
-                        <select id="metric-label-${key}" onchange="window.applyMetricLabelFilter('${key}', this.value)" style="padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-card); font-size: 12px;">
-                            <option value="">${key} (all)</option>
-                            ${values.map(v => `<option value="${v}">${v}</option>`).join('')}
-                        </select>
-                    `;
-            }
-        }
-    });
-} else {
-    html += '<span style="font-size: 12px; color: var(--text-muted);">No metric labels available</span>';
-}
-
-// Clear all button
-if (Object.keys(activeAttributeFilters).length > 0) {
-    html += `
-            <button onclick="window.clearAllMetricLabelFilters()" style="padding: 4px 10px; background: var(--bg-hover); border: 1px solid var(--border); border-radius: 4px; font-size: 12px; cursor: pointer;">
-                Clear All Filters
-            </button>
-        `;
-}
-
-html += '</div>';
-filterContainer.innerHTML = html;
-    */
-}
-
 function filterMetricsByAttributes(metrics) {
     if (Object.keys(activeAttributeFilters).length === 0) {
         return metrics;
@@ -321,23 +239,23 @@ function createMetricRow(metric) {
     rowDiv.innerHTML = `
         <div class="metric-header data-table-row">
             <div style="flex: 0 0 250px;">
-                <div class="metric-name text-truncate" title="${metric.name}">${metric.name}</div>
+                <div class="metric-name text-truncate" title="${escapeHtml(metric.name)}">${escapeHtml(metric.name)}</div>
             </div>
-            <div class="text-truncate text-muted" style="flex: 1; min-width: 150px; font-size: 10px;" title="${metric.description || ''}">
-                ${metric.description || '-'}
+            <div class="text-truncate text-muted" style="flex: 1; min-width: 150px; font-size: 10px;" title="${escapeHtml(metric.description || '')}">
+                ${escapeHtml(metric.description || '-')}
             </div>
             <div class="text-muted text-truncate" style="flex: 0 0 60px; font-size: 10px;">
-                ${metric.unit || '-'}
+                ${escapeHtml(metric.unit || '-')}
             </div>
             <div style="flex: 0 0 80px;">
                 <span class="metric-tag" style="background: ${typeBadge.color}15; color: ${typeBadge.color}; border-color: ${typeBadge.color}30;">
                     ${typeBadge.label}
                 </span>
             </div>
-            <div class="metric-resources-link metric-link" data-metric-name="${metric.name}" style="flex: 0 0 90px;" onclick="event.stopPropagation(); window.showMetricResources('${metric.name}', ${metric.resource_count});">
+            <div class="metric-resources-link metric-link" style="flex: 0 0 90px;">
                 ${metric.resource_count} ${metric.resource_count === 1 ? 'res.' : 'res.'}
             </div>
-            <div class="metric-attributes-link metric-link" data-metric-name="${metric.name}" style="flex: 0 0 120px;" onclick="event.stopPropagation(); window.showMetricAttributes('${metric.name}', ${metric.attribute_combinations});">
+            <div class="metric-attributes-link metric-link" style="flex: 0 0 120px;">
                 ${metric.label_count} labels / ${metric.attribute_combinations} series
             </div>
             <div style="flex: 0 0 80px;">
@@ -348,7 +266,15 @@ function createMetricRow(metric) {
         </div>
     `;
 
-    // Attach click handler
+    // Attach click handlers (listeners, not inline onclick: metric names are untrusted)
+    rowDiv.querySelector('.metric-resources-link').addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.showMetricResources(metric.name, metric.resource_count);
+    });
+    rowDiv.querySelector('.metric-attributes-link').addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.showMetricAttributes(metric.name, metric.attribute_combinations);
+    });
     const header = rowDiv.querySelector('.metric-header');
     const detailContainer = rowDiv.querySelector('.metric-detail-container');
     const viewChartBtn = rowDiv.querySelector(`button[id^="view-chart-"]`);
@@ -409,7 +335,7 @@ async function renderMetricDetail(metric, container) {
 
         container.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
-                <div style="font-size: 14px; font-weight: 600; color: var(--text-main);">${metric.name}</div>
+                <div style="font-size: 14px; font-weight: 600; color: var(--text-main);">${escapeHtml(metric.name)}</div>
                 <div style="display: flex; gap: 8px;">${buttonsHtml}</div>
             </div>
             ${isPrometheusHistogramMetric(metric.name) ? '<div style="font-size: 11px; color: #f97316; margin-bottom: 12px; font-weight: 500;">📊 Prometheus histogram metric (via Remote Write)</div>' : ''}
@@ -475,7 +401,7 @@ function renderAttributeFilters(metric, data, containerId, chartId) {
     if (attrKeys.size === 0) return;
 
     // Only attributes with more than one value can filter anything; single-valued ones are summarised in a note.
-    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const esc = escapeHtml;
     const fields = [];
     const constants = [];
     for (const key of Array.from(attrKeys).sort()) {
@@ -499,7 +425,7 @@ function renderAttributeFilters(metric, data, containerId, chartId) {
             html += `
                 <label style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
                     <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${esc(key)}">${esc(key.replace(/_/g, ' '))}</span>
-                    <select onchange="window.applyAttributeFilter('${chartId}', '${esc(key)}', this.value)" style="width: 100%; padding: 4px 6px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-card); color: inherit; font-size: 12px;">
+                    <select class="attr-filter-select" data-attr-key="${esc(key)}" style="width: 100%; padding: 4px 6px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-card); color: inherit; font-size: 12px;">
                         <option value="">All (${values.length})</option>
                         ${values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')}
                     </select>
@@ -518,6 +444,9 @@ function renderAttributeFilters(metric, data, containerId, chartId) {
     }
 
     container.innerHTML = html;
+    container.querySelectorAll('.attr-filter-select').forEach(sel => {
+        sel.addEventListener('change', () => window.applyAttributeFilter(chartId, sel.dataset.attrKey, sel.value));
+    });
 }
 
 function renderMetricChart(metric, data, canvas, chartId) {
@@ -1066,46 +995,11 @@ function renderSummaryChart(metric, data, canvas, chartId) {
     });
 }
 
-function addExemplarPoints(series, datasets, baseColor) {
-    if (!series.exemplars || series.exemplars.length === 0) return;
-
-    const exemplarPoints = series.exemplars.map(ex => ({
-        x: ex.timestamp * 1000,
-        y: ex.value,
-        traceId: ex.traceId,
-        spanId: ex.spanId
-    }));
-
-    datasets.push({
-        label: '⭐ Exemplars',
-        data: exemplarPoints,
-        pointStyle: 'star',
-        pointRadius: 8,
-        pointBackgroundColor: '#fbbf24',
-        pointBorderColor: '#f59e0b',
-        pointBorderWidth: 2,
-        showLine: false,
-        hoverRadius: 10
-    });
-}
-
-function handleExemplarClick(event, elements, seriesData) {
-    if (elements.length > 0) {
-        const element = elements[0];
-        const dataset = element.chart.data.datasets[element.datasetIndex];
-
-        if (dataset.label.includes('Exemplar')) {
-            const point = dataset.data[element.index];
-            showExemplarModal(point);
-        }
-    }
-}
-
 function showExemplarModal(exemplar) {
     const contentHtml = `
         <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
-            <div><strong>Trace ID:</strong> <code style="background: var(--bg-hover); padding: 2px 6px; border-radius: 3px;">${exemplar.traceId}</code></div>
-            <div><strong>Span ID:</strong> <code style="background: var(--bg-hover); padding: 2px 6px; border-radius: 3px;">${exemplar.spanId}</code></div>
+            <div><strong>Trace ID:</strong> <code style="background: var(--bg-hover); padding: 2px 6px; border-radius: 3px;">${escapeHtml(exemplar.traceId)}</code></div>
+            <div><strong>Span ID:</strong> <code style="background: var(--bg-hover); padding: 2px 6px; border-radius: 3px;">${escapeHtml(exemplar.spanId)}</code></div>
             <div><strong>Timestamp:</strong> ${new Date(exemplar.x).toLocaleString()}</div>
             <div><strong>Value:</strong> ${exemplar.y.toFixed(2)}</div>
         </div>
@@ -1268,124 +1162,6 @@ function allSeriesHaveSameResources(allSeries) {
     const firstResource = JSON.stringify(allSeries[0].resource || {});
     return allSeries.every(s => JSON.stringify(s.resource || {}) === firstResource);
 }
-
-function calculatePercentile(histogram, percentile) {
-    const target = percentile === 'p50' ? 50 : percentile === 'p95' ? 95 : 99;
-    const totalCount = histogram.count || 0;
-
-    if (!histogram.bucketCounts || !histogram.explicitBounds || totalCount === 0) {
-        return 0;
-    }
-
-    const targetCount = (target / 100) * totalCount;
-    let cumulative = 0;
-    let prevBound = 0;
-
-    for (let i = 0; i < histogram.bucketCounts.length; i++) {
-        cumulative += histogram.bucketCounts[i];
-
-        if (cumulative >= targetCount) {
-            const bound = histogram.explicitBounds[i] || prevBound * 2;
-            const bucketCount = histogram.bucketCounts[i];
-
-            if (bucketCount > 0) {
-                const prevCum = cumulative - bucketCount;
-                const fraction = (targetCount - prevCum) / bucketCount;
-                return prevBound + fraction * (bound - prevBound);
-            }
-            return prevBound;
-        }
-
-        prevBound = histogram.explicitBounds[i] || prevBound;
-    }
-
-    return prevBound;
-}
-
-function adjustColorAlpha(color, alpha) {
-    return color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
-}
-
-// DISABLED: Global window functions for metric label filters - Too slow, will be reworked in the future
-/*
-window.removeMetricLabelFilter = async (key) => {
-    delete activeAttributeFilters[key];
-    await renderMetricLabelsFilters();
-    // Reload expanded metrics with new filters
-    if (expandedMetric) {
-        const container = document.querySelector(`[data-metric-name="${expandedMetric}"] .metric-detail-container`);
-        if (container && container.style.display !== 'none') {
-            delete container.dataset.loaded;
-            const metric = allMetrics.find(m => m.name === expandedMetric);
-            if (metric) {
-                await renderMetricDetail(metric, container);
-                container.dataset.loaded = 'true';
-            }
-        }
-    }
-    renderMetrics(allMetrics);
-};
-
-window.clearAllMetricLabelFilters = async () => {
-    activeAttributeFilters = {};
-    await renderMetricLabelsFilters();
-    // Reload expanded metrics with new filters
-    if (expandedMetric) {
-        const container = document.querySelector(`[data-metric-name="${expandedMetric}"] .metric-detail-container`);
-        if (container && container.style.display !== 'none') {
-            delete container.dataset.loaded;
-            const metric = allMetrics.find(m => m.name === expandedMetric);
-            if (metric) {
-                await renderMetricDetail(metric, container);
-                container.dataset.loaded = 'true';
-            }
-        }
-    }
-    renderMetrics(allMetrics);
-};
-
-window.applyMetricLabelFilter = async (key, value) => {
-    if (value) {
-        activeAttributeFilters[key] = value;
-    } else {
-        delete activeAttributeFilters[key];
-    }
-    await renderMetricLabelsFilters();
-    // Reload expanded metrics with new filters
-    if (expandedMetric) {
-        const container = document.querySelector(`[data-metric-name="${expandedMetric}"] .metric-detail-container`);
-        if (container && container.style.display !== 'none') {
-            delete container.dataset.loaded;
-            const metric = allMetrics.find(m => m.name === expandedMetric);
-            if (metric) {
-                await renderMetricDetail(metric, container);
-                container.dataset.loaded = 'true';
-            }
-        }
-    }
-    renderMetrics(allMetrics);
-};
-*/
-
-// Keep old functions for backward compatibility (but they won't be used)
-window.removeResourceFilter = (key) => {
-    delete activeResourceFilters[key];
-    renderMetrics(allMetrics);
-};
-
-window.clearAllResourceFilters = () => {
-    activeResourceFilters = {};
-    renderMetrics(allMetrics);
-};
-
-window.showResourceValueInput = (key) => {
-    if (!key) return;
-    const value = prompt(`Enter value for ${key}:`);
-    if (value) {
-        activeResourceFilters[key] = value;
-        renderMetrics(allMetrics);
-    }
-};
 
 // Store active chart filters per chart
 const chartFilters = {};
@@ -1621,7 +1397,7 @@ window.showMetricResources = async (metricName, resourceCount) => {
             contentHtml += `<table style="width: 100%; font-size: 12px;">`;
 
             Object.entries(resource).forEach(([key, value]) => {
-                contentHtml += `<tr><td style="padding: 2px 5px; color: var(--text-muted);">${key}:</td><td style="padding: 2px 5px;">${value}</td></tr>`;
+                contentHtml += `<tr><td style="padding: 2px 5px; color: var(--text-muted);">${escapeHtml(key)}:</td><td style="padding: 2px 5px;">${escapeHtml(value)}</td></tr>`;
             });
 
             contentHtml += `</table></div>`;
@@ -1713,8 +1489,8 @@ window.showMetricAttributes = async (metricName, totalSeriesCount) => {
 
                 let valueDisplay = '';
                 if (values.length > 5) {
-                    const firstFive = values.slice(0, 5).join(', ');
-                    const remaining = values.slice(5).join(', ');
+                    const firstFive = escapeHtml(values.slice(0, 5).join(', '));
+                    const remaining = escapeHtml(values.slice(5).join(', '));
                     valueDisplay = `
                         <span>${firstFive}, </span>
                         <a style="cursor: pointer; color: var(--primary); font-weight: 600; text-decoration: none;" 
@@ -1722,12 +1498,12 @@ window.showMetricAttributes = async (metricName, totalSeriesCount) => {
                         <span style="display: none">${remaining}</span>
                     `;
                 } else {
-                    valueDisplay = values.join(', ');
+                    valueDisplay = escapeHtml(values.join(', '));
                 }
 
                 contentHtml += `
                     <tr style="border-bottom: 1px solid var(--border-color);">
-                        <td style="padding: 8px 12px; font-family: 'JetBrains Mono', monospace; color: var(--primary);">${key}</td>
+                        <td style="padding: 8px 12px; font-family: 'JetBrains Mono', monospace; color: var(--primary);">${escapeHtml(key)}</td>
                         <td style="padding: 8px 12px;">${formatCount(uniqueCount)}</td>
                         <td style="padding: 8px 12px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">${valueDisplay}</td>
                     </tr>
@@ -1802,7 +1578,7 @@ window.showMetricAttributes = async (metricName, totalSeriesCount) => {
 
     } catch (error) {
         console.error('Error loading metric attributes:', error);
-        createModal('Error', `<p>Failed to load metric attributes: ${error.message}</p>`, [
+        createModal('Error', `<p>Failed to load metric attributes: ${escapeHtml(error.message)}</p>`, [
             { id: 'close', label: 'Close', style: 'secondary', handler: (modal) => closeModal(modal) }
         ]);
     }

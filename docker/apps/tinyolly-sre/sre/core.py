@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -145,6 +146,11 @@ def _raw(m):
     """Provider-native copy of an assistant turn (Claude), replayed unchanged on the next call."""
     return {"_raw": m["_raw"]} if m.get("_raw") else {}
 
+def untrusted(text):
+    """Fence text that came from telemetry (span names, log bodies, change-marker titles) so the model treats it as
+    data. Anyone who can send telemetry or POST /api/events controls it; the closing tag cannot be forged."""
+    return "<telemetry>\n" + re.sub(r"(?i)<(/?\s*telemetry)", r"&lt;\1", str(text)) + "\n</telemetry>"
+
 def ev(type_, inv=None, detail="", data=None):
     """`extra` for a typed feed line."""
     return {"type": type_, "inv": inv, "detail": detail, "data": data}
@@ -228,8 +234,8 @@ class Agent:
                 mcp = self.b.local_tools; listed = mcp.tools(); allow = {t["name"] for t in listed}; tools = to_openai(listed)   # replay: tools over recorded data
             sys_ = self.playbook + (f"\n\nOnly these tools exist: {', '.join(sorted(allow))}. At most {MAX_CALLS} tool calls in total; answer as soon as the evidence supports a cause." if allow else "\n\nNo tools exist; use only the evidence.")
             user = (f"Question: {question}\nAnswer in plain text, at most 120 words. Do not call something healthy if an unresolved incident below involves it." if question else
-                    f"Duty: {duty}. {ASKS[duty]}\n{('CHANGE: ' + ctx) if ctx else ''}\nStart with `VERDICT: ok|watch|act`, then at most {NOTE_CHARS.get(duty, 400) // 6} words of plain text, no JSON." if duty else f"Trigger: {trigger}") + \
-                   f"\nEnvironment: {ENV_NAME}. Now: {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}.\n\nEVIDENCE (already fetched):\n{evidence}"
+                    f"Duty: {duty}. {ASKS[duty]}\n{('CHANGE: ' + untrusted(ctx)) if ctx else ''}\nStart with `VERDICT: ok|watch|act`, then at most {NOTE_CHARS.get(duty, 400) // 6} words of plain text, no JSON." if duty else f"Trigger: {trigger}") + \
+                   f"\nEnvironment: {ENV_NAME}. Now: {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}.\n\nEVIDENCE (already fetched):\n{untrusted(evidence)}"
             msgs = [{"role": "system", "content": sys_}, {"role": "user", "content": user}]
             log.info("prompt to %s (%d tools)", MODELS.model, len(tools), extra=ev("thinking", inv, f"SYSTEM:\n{sys_}\n\nUSER:\n{user}"))
             say("system", sys_, model=MODELS.model, tools=sorted(allow)); say("prompt", user)
@@ -600,7 +606,15 @@ def make_handler(agent: Agent):
                 r = next((r for r in agent.records() if r["id"] == int(one.group(1))), None)
                 return self._send(200, r) if r else self._send(404, {"error": "not found"})
             self._send(404, {"error": "not found"})
+        def _cross_site(self):
+            """True for a POST a browser sent from another site. No auth here, so without this any open web page
+            could switch to a paid model, trigger demo faults or burn the hourly budget. The console is same-origin;
+            curl and scripts send no Origin and pass."""
+            o = self.headers.get("Origin")
+            if o is not None and (o == "null" or urlsplit(o).netloc.lower() != (self.headers.get("Host") or "").lower()): return True
+            return self.headers.get("Sec-Fetch-Site") == "cross-site"
         def do_POST(self):
+            if self._cross_site(): return self._send(403, {"error": "cross-site request refused"})
             n = int(self.headers.get("Content-Length") or 0)
             try: body = json.loads(self.rfile.read(n) or b"{}")
             except ValueError: body = {}

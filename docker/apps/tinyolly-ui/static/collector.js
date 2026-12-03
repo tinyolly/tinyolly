@@ -1,3 +1,5 @@
+import { escapeHtml } from './utils.js';
+
 /**
  * Collector Module - Manages OTel Collector configuration via OpAMP
  */
@@ -105,12 +107,15 @@ async function loadTemplates() {
                 shortDesc = shortDesc.substring(0, 47) + '...';
             }
             return `
-            <div class="template-card" onclick="loadTemplate('${template.id}')">
+            <div class="template-card" data-template-id="${escapeHtml(template.id)}">
                 <h4>${escapeHtml(template.name)}</h4>
                 <p class="template-desc">${escapeHtml(shortDesc)}</p>
             </div>
         `;
         }).join('');
+        templatesGrid.querySelectorAll('.template-card').forEach(card => {
+            card.addEventListener('click', () => loadTemplate(card.dataset.templateId));
+        });
 
     } catch (error) {
         console.error('Error loading templates:', error);
@@ -168,11 +173,11 @@ export async function loadOpampStatus() {
         statusContainer.innerHTML = `
             <div class="status-item">
                 <span class="status-label">Status</span>
-                <span class="status-value connected">${data.status || 'OK'}</span>
+                <span class="status-value connected">${escapeHtml(data.status || 'OK')}</span>
             </div>
             <div class="status-item">
                 <span class="status-label">Agents</span>
-                <span class="status-value">${data.agent_count || 0}</span>
+                <span class="status-value">${escapeHtml(data.agent_count || 0)}</span>
             </div>
         `;
 
@@ -180,11 +185,11 @@ export async function loadOpampStatus() {
         if (data.agents && Object.keys(data.agents).length > 0) {
             agentsContainer.innerHTML = Object.entries(data.agents).map(([id, agent]) => `
                 <div class="agent-card">
-                    <span class="agent-status ${agent.status}">${agent.status}</span>
-                    <span class="agent-id">${id.substring(0, 20)}${id.length > 20 ? '...' : ''}</span>
+                    <span class="agent-status ${escapeHtml(agent.status)}">${escapeHtml(agent.status)}</span>
+                    <span class="agent-id">${escapeHtml(id.substring(0, 20))}${id.length > 20 ? '...' : ''}</span>
                     <span class="agent-info">
                         <span class="agent-info-label">Type:</span>
-                        <span class="agent-info-value">${agent.agent_type || 'OTel Collector'}</span>
+                        <span class="agent-info-value">${escapeHtml(agent.agent_type || 'OTel Collector')}</span>
                     </span>
                 </div>
             `).join('');
@@ -433,14 +438,6 @@ function renderDiff(diff) {
     }
 }
 
-/**
- * Escape HTML to prevent XSS
- */
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
 
 /**
  * Format validation errors for display

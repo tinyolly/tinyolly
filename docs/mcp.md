@@ -68,7 +68,7 @@ The docs are also MCP resources: `tinyolly-docs://<name>` (for example `tinyolly
 
 ## Pretty output and charts
 
-JSON output is compact for agents. To show a person, pass `format="table"` (catalog, traces, spans, logs) or `format="waterfall"` on `get_trace` (span tree with timing bars; big traces keep every error span and the slowest, up to `max_rows`). `chart_metric` and `chart_service_map` return PNG images (drawn with matplotlib, installed by `install.sh`), so the client must display images; Claude Desktop and Claude Code do. Desktop shows a small preview: click to enlarge, or ask for a file with `save_to` ("save the service map to ~/Desktop/map.png").
+JSON output is compact for agents. To show a person, pass `format="table"` (catalog, traces, spans, logs) or `format="waterfall"` on `get_trace` (span tree with timing bars; big traces keep every error span and the slowest, up to `max_rows`). `chart_metric` and `chart_service_map` return PNG images (drawn with matplotlib, installed by `install.sh`), so the client must display images; Claude Desktop and Claude Code do. Desktop shows a small preview: click to enlarge, or ask for a file with `save_to` ("save the service map to ~/Desktop/map.png"). The server writes only `.png` files inside your home directory (`MCP_SAVE_DIR` changes the directory).
 
 `chart_service_map` draws each service as a card with a role icon and stripe coloured by node type (the same colours as the web UI), `err · p95`, and an outline for health (yellow: some errors, red: above 5%, dashed: inferred, no spans of its own). With mesh data, edge colour shows security: green mTLS, amber dashed plaintext, red denied or errors, grey unknown. Only the six busiest edges carry latency labels on the whole map.
 

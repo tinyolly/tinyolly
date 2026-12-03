@@ -141,7 +141,7 @@ function fixBlock(fix) {
   const box = el('div', 'fix');
   box.append(el('div', '', plain(fix.action)));
   if (fix.target) box.append(el('div', 'sub', `target: ${fix.target}`));
-  if (fix.command) box.append(el('code', '', fix.command));
+  if (fix.command) box.append(el('code', '', fix.command), el('div', 'sub', 'Written by a model that read telemetry: check it before running.'));
   if (fix.risk) box.append(el('div', 'sub', `risk: ${fix.risk}`));
   const actions = el('div', 'fix-actions');
   const apply = el('button', '', 'Apply');

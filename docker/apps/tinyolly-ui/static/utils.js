@@ -172,6 +172,7 @@ export function getStatusCodeColor(status) {
 }
 
 /** Formats span route/URL with styled protocol/host prefix and pathname */
+/** Returns the span's route as HTML (already escaped). */
 export function formatRoute(span) {
     // Handle trace root span object structure which might have different keys
     const urlStr = span.url || span.root_span_url;
@@ -182,18 +183,20 @@ export function formatRoute(span) {
     if (urlStr) {
         try {
             const url = new URL(urlStr);
-            return `<span style="color: var(--text-muted); font-weight: normal;">${url.protocol}//${url.host}</span>${url.pathname}${url.search}`;
+            return `<span style="color: var(--text-muted); font-weight: normal;">${escapeHtml(url.protocol)}//${escapeHtml(url.host)}</span>${escapeHtml(url.pathname)}${escapeHtml(url.search)}`;
         } catch (e) {
-            return urlStr;
+            return escapeHtml(urlStr);
         }
     } else if (serverName) {
         const schemeStr = scheme ? scheme + '://' : '';
-        return `<span style="color: var(--text-muted); font-weight: normal;">${schemeStr}${serverName}</span>${target || ''}`;
+        return `<span style="color: var(--text-muted); font-weight: normal;">${escapeHtml(schemeStr)}${escapeHtml(serverName)}</span>${escapeHtml(target || '')}`;
     }
-    return span.route || span.name || span.root_span_route || span.root_span_name || '';
+    return escapeHtml(span.route || span.name || span.root_span_route || span.root_span_name || '');
 }
 
-/** Renders JSON data in styled detail view with title and action buttons */
+let jsonViewSeq = 0;
+
+/** Renders JSON data in a styled detail view. `title` and `buttonsHtml` are trusted HTML; the data is escaped. */
 export function renderJsonDetailView(data, title, buttonsHtml) {
     // For large objects, use lazy rendering to avoid UI freeze
     const dataSize = JSON.stringify(data).length;
@@ -201,7 +204,8 @@ export function renderJsonDetailView(data, title, buttonsHtml) {
 
     const jsonContent = isLarge
         ? '<div style="text-align: center; padding: 20px; color: var(--text-muted);">Rendering large JSON...</div>'
-        : `<pre style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-main); margin: 0; white-space: pre-wrap; word-wrap: break-word; line-height: 1.5;">${JSON.stringify(data, null, 2)}</pre>`;
+        : `<pre style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-main); margin: 0; white-space: pre-wrap; word-wrap: break-word; line-height: 1.5;">${escapeHtml(JSON.stringify(data, null, 2))}</pre>`;
+    const containerId = `json-content-${++jsonViewSeq}`;
 
     const html = `
         <div class="json-detail-view" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; margin: 12px 0;">
@@ -213,7 +217,7 @@ export function renderJsonDetailView(data, title, buttonsHtml) {
                     ${buttonsHtml}
                 </div>
             </div>
-            <div class="json-content-container" style="background: var(--bg-hover); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; overflow: auto; max-height: 500px;">
+            <div class="json-content-container" id="${containerId}" style="background: var(--bg-hover); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; overflow: auto; max-height: 500px;">
                 ${jsonContent}
             </div>
         </div>
@@ -222,9 +226,12 @@ export function renderJsonDetailView(data, title, buttonsHtml) {
     // If large, render async after DOM update
     if (isLarge) {
         setTimeout(() => {
-            const container = document.querySelector('.json-content-container');
-            if (container && container.textContent.includes('Rendering large JSON')) {
-                container.innerHTML = `<pre style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-main); margin: 0; white-space: pre-wrap; word-wrap: break-word; line-height: 1.5;">${JSON.stringify(data, null, 2)}</pre>`;
+            const container = document.getElementById(containerId);
+            if (container) {
+                const pre = document.createElement('pre');
+                pre.style.cssText = "font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-main); margin: 0; white-space: pre-wrap; word-wrap: break-word; line-height: 1.5;";
+                pre.textContent = JSON.stringify(data, null, 2);
+                container.replaceChildren(pre);
             }
         }, 10);
     }
@@ -251,7 +258,7 @@ export function renderActionButton(id, label, style = 'secondary', size = 'defau
     const themeClass = isPrimary ? 'action-btn-primary' : 'action-btn-secondary';
     const sizeClass = size === 'dense' ? 'action-btn-dense' : '';
 
-    return `<button id="${id}" class="${baseClass} ${themeClass} ${sizeClass}">${label}</button>`;
+    return `<button id="${escapeHtml(id)}" class="${baseClass} ${themeClass} ${sizeClass}">${label}</button>`;
 }
 
 /** Renders empty state with TinyOlly logo and message */
@@ -269,7 +276,7 @@ export function renderEmptyState(message) {
 
 /** Renders error state with warning icon and message */
 export function renderErrorState(message) {
-    return `<div class="empty"><div class="empty-icon">⚠️</div><div>${message}</div></div>`;
+    return `<div class="empty"><div class="empty-icon">⚠️</div><div>${escapeHtml(message)}</div></div>`;
 }
 
 /** Renders loading spinner with TinyOlly logo and optional message */
@@ -306,12 +313,15 @@ export function renderTableHeader(columns) {
     `;
 }
 
-/** Escapes HTML special characters to prevent XSS attacks */
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+/**
+ * Escapes text for HTML: safe in element content and in quoted attribute values.
+ * Use for every telemetry-derived string put into innerHTML. Not for inline JS (onclick="...").
+ */
 export function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    if (text === null || text === undefined) return '';
+    return String(text).replace(/[&<>"']/g, c => HTML_ESCAPES[c]);
 }
 
 
@@ -420,6 +430,7 @@ export function getAttributeValue(item, keys) {
 }
 
 /** Creates modal dialog overlay with title, content, and buttons with handlers */
+/** Opens a modal. `title` is plain text (escaped); `contentHtml` is trusted HTML. */
 export function createModal(title, contentHtml, buttons = []) {
     const modal = document.createElement('div');
     modal.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 10000;';
@@ -430,7 +441,7 @@ export function createModal(title, contentHtml, buttons = []) {
 
     modal.innerHTML = `
         <div style="background: var(--bg-card); border-radius: 8px; padding: 24px; max-width: 600px; max-height: 80vh; overflow: auto; box-shadow: var(--shadow);">
-            <h3 style="margin: 0 0 16px 0; font-size: 16px;">${title}</h3>
+            <h3 style="margin: 0 0 16px 0; font-size: 16px;">${escapeHtml(title)}</h3>
             <div style="margin-bottom: 20px;">
                 ${contentHtml}
             </div>

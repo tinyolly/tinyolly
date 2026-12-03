@@ -2,7 +2,7 @@
  * Trace Map Module - Renders a per-trace service dependency graph using Cytoscape.js
  * Shows which services participated in a trace and the call flow between them.
  */
-import { extractServiceName, formatDuration } from './utils.js';
+import { extractServiceName, formatDuration, escapeHtml } from './utils.js';
 
 let traceCy = null;
 
@@ -161,7 +161,7 @@ export function renderTraceMap(trace, container) {
         const node = graph.nodes[0];
         container.innerHTML = `
             <div style="padding: 20px; text-align: center; color: var(--text-muted);">
-                Single service trace: <strong style="color: var(--text-main);">${node.label}</strong>
+                Single service trace: <strong style="color: var(--text-main);">${escapeHtml(node.label)}</strong>
                 (${node.spanCount} span${node.spanCount !== 1 ? 's' : ''}, ${formatDuration(node.totalDurationMs)})
             </div>`;
         return;
