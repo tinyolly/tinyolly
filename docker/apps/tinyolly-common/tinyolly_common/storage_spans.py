@@ -383,4 +383,22 @@ class SpansMixin:
             "root_span_target": root_span_target,
             "root_span_url": root_span_url,
             "service_name": root_span_service_name,
+            "services": sorted({s.get("serviceName", "unknown") for s in spans}),
+            "service_entries": self._service_entries(spans),
         }
+
+    def _service_entries(self, spans: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+        """Each service's entry span: its earliest span whose parent is not one of its own."""
+        service_of = {s.get("spanId") or s.get("span_id"): s.get("serviceName", "unknown") for s in spans}
+
+        def rank(span):
+            parent = span.get("parentSpanId") or span.get("parent_span_id")
+            internal = service_of.get(parent) == span.get("serviceName", "unknown")
+            return internal, int(span.get("startTimeUnixNano", span.get("start_time", 0)))
+
+        entries: Dict[str, Dict[str, Any]] = {}
+        for span in sorted(spans, key=rank):
+            service = span.get("serviceName", "unknown")
+            if service not in entries:
+                entries[service] = self._span_to_details(span.get("spanId") or span.get("span_id"), span)
+        return entries

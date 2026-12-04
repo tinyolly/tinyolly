@@ -1,6 +1,7 @@
 /**
  * Logs Module - Handles log list, filtering, and detail views
  */
+import { matchesSearch } from './serviceQuery.js';
 import { formatTraceId, copyToClipboard, downloadJson, formatTimestamp, renderJsonDetailView, getSeverityColor, renderActionButton, renderEmptyState, filterTableRows, copyJsonWithFeedback, downloadTelemetryJson, closeAllExpandedItems, renderTableHeader, renderLimitNote, preserveSearchFilter, setupCopyableIds , escapeHtml } from './utils.js';
 
 const MAX_LOGS_IN_MEMORY = 1000; // Prevent unbounded memory growth
@@ -75,7 +76,7 @@ function renderLogList(container, logsToShow, totalLogs) {
         const spanId = log.spanId || log.span_id;
 
         return `
-            <div class="log-row data-table-row" data-log-index="${index}">
+            <div class="log-row data-table-row" data-log-index="${index}" data-services="${escapeHtml(JSON.stringify([log.service_name || log.service || '-']))}">
                 <div class="log-timestamp text-mono" style="flex: 0 0 100px;">${timestamp}</div>
                 <div class="text-main font-medium text-truncate" style="flex: 0 0 120px;" title="${escapeHtml(log.service_name || log.service || '')}">${escapeHtml(log.service_name || log.service || '-')}</div>
                 <div class="log-severity ${escapeHtml(severity)}" style="flex: 0 0 60px;">${escapeHtml(severity)}</div>
@@ -286,7 +287,7 @@ export function filterLogs() {
     const searchInput = document.getElementById('log-search');
     if (!searchInput) return;
 
-    const searchTerm = searchInput.value.toLowerCase();
+    const searchTerm = searchInput.value;
     const logRows = document.querySelectorAll('.log-row');
 
     logRows.forEach(row => {
@@ -304,8 +305,7 @@ export function filterLogs() {
         // Check search filter
         let showBySearch = true;
         if (searchTerm) {
-            const rowText = row.textContent.toLowerCase();
-            showBySearch = rowText.includes(searchTerm);
+            showBySearch = matchesSearch(searchTerm, row.textContent, JSON.parse(row.dataset.services));
         }
 
         // Show row only if both filters pass

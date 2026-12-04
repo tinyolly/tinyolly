@@ -3,14 +3,19 @@
  */
 import { formatTime, formatTraceId, formatDuration, copyToClipboard, downloadJson, getStatusCodeColor, formatRoute, renderJsonDetailView, renderActionButton, renderEmptyState, filterTableRows, getAttributeValue, navigateToTabWithFilter, copyJsonWithFeedback, downloadTelemetryJson, smoothScrollTo, extractServiceName, closeAllExpandedItems, renderTableHeader, renderLimitNote, preserveSearchFilter, setupCopyableIds, spanStatusLabel , escapeHtml } from './utils.js';
 import { fetchTraceDetail, loadTraces } from './api.js';
+import { matchesSearch, parseServiceQuery, traceForService } from './serviceQuery.js';
 import { renderTraceMap, destroyTraceMap } from './traceMap.js';
 
 let currentTraceId = null;
 let currentTraceData = null;
 let selectedSpanIndex = null;
 let currentStatusFilter = 'all';
+let lastTraces = [];
+let renderedService = null;   // service whose view of each trace is on screen
 export function renderTraces(traces) {
     const container = document.getElementById('traces-container');
+    lastTraces = traces;
+    renderedService = parseServiceQuery(document.getElementById('trace-search')?.value || '');
 
     if (traces.length === 0) {
         container.innerHTML = renderEmptyState('No traces yet. Send some data to get started!');
@@ -28,7 +33,8 @@ export function renderTraces(traces) {
         { label: 'Status', flex: '0 0 60px', align: 'right' }
     ]);
 
-    const tracesHtml = traces.map(trace => {
+    const tracesHtml = traces.map(summary => {
+        const trace = traceForService(summary, renderedService);
         const displayTraceId = formatTraceId(trace.trace_id);
         const startTime = formatTime(trace.start_time);
 
@@ -51,7 +57,7 @@ export function renderTraces(traces) {
         const serviceName = trace.service_name || trace.root_span_service_name || '-';
 
         return `
-            <div class="trace-item data-table-row" data-trace-id="${escapeHtml(trace.trace_id)}">
+            <div class="trace-item data-table-row" data-trace-id="${escapeHtml(trace.trace_id)}" data-services="${escapeHtml(JSON.stringify(trace.services || [serviceName]))}">
                 <div class="trace-time text-mono text-muted" style="flex: 0 0 100px;">${startTime}</div>
                 <div class="trace-service text-truncate" style="flex: 0 0 120px;" title="${escapeHtml(serviceName)}">${escapeHtml(serviceName)}</div>
                 <div class="trace-id text-mono text-muted" style="flex: 0 0 260px; font-size: 0.9em;"><span class="copyable-id" data-copy="${escapeHtml(trace.trace_id)}" title="Click to copy">${escapeHtml(displayTraceId)}</span></div>
@@ -94,7 +100,12 @@ export function filterTraces() {
     const searchInput = document.getElementById('trace-search');
     if (!searchInput) return;
 
-    const searchTerm = searchInput.value.toLowerCase();
+    const searchTerm = searchInput.value;
+    // Rows differ between a service view and the whole-trace view
+    if (lastTraces.length && parseServiceQuery(searchTerm) !== renderedService) {
+        renderTraces(lastTraces);   // calls filterTraces again
+        return;
+    }
     const traceItems = document.querySelectorAll('#traces-container .trace-item');
 
     traceItems.forEach(row => {
@@ -123,8 +134,7 @@ export function filterTraces() {
         // Check search filter
         let showBySearch = true;
         if (searchTerm) {
-            const rowText = row.textContent.toLowerCase();
-            showBySearch = rowText.includes(searchTerm);
+            showBySearch = matchesSearch(searchTerm, row.textContent, JSON.parse(row.dataset.services));
         }
 
         // Show row only if both filters pass

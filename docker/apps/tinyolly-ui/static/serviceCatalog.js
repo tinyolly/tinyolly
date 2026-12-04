@@ -1,6 +1,7 @@
 /**
  * Service Catalog Module - Displays services with RED metrics and inline charts
  */
+import { serviceQuery } from './serviceQuery.js';
 import { formatTime, formatDuration, loadChartJs, escapeHtml, attachHoverEffects, renderEmptyState, sortItems, getSortIndicator, destroyChart, closeAllExpandedItems, formatCount, renderActionButton } from './utils.js';
 
 // How per-service actions (Traces/Spans/Logs/Metrics/Map) are shown:
@@ -700,7 +701,7 @@ async function restoreOpenCharts(services) {
 window.viewServiceTraces = function (serviceName) {
     const searchInput = document.getElementById('trace-search');
     if (searchInput) {
-        searchInput.value = serviceName;
+        searchInput.value = serviceQuery(serviceName);
     }
 
     if (window.switchTab) {
@@ -746,7 +747,7 @@ window.viewServiceSpans = function (serviceName) {
     // Set search input BEFORE switching tabs so renderSpans() will apply it
     const searchInput = document.getElementById('span-search');
     if (searchInput) {
-        searchInput.value = serviceName;
+        searchInput.value = serviceQuery(serviceName);
     }
 
     // Now switch to spans tab (which will load and render, applying the filter)
@@ -762,7 +763,7 @@ window.viewServiceLogs = function (serviceName) {
     // Set search input BEFORE switching tabs so renderLogs() will apply it
     const searchInput = document.getElementById('log-search');
     if (searchInput) {
-        searchInput.value = serviceName;
+        searchInput.value = serviceQuery(serviceName);
     }
 
     // Now switch to logs tab (which will load and render, applying the filter)

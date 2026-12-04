@@ -2,6 +2,7 @@
  * Spans Module - Handles span list and detail views with service filtering
  */
 import { formatTime, formatTraceId, formatDuration, copyToClipboard, downloadJson, getStatusCodeColor, formatRoute, renderJsonDetailView, renderActionButton, renderEmptyState, filterTableRows, getAttributeValue, navigateToTabWithFilter, copyJsonWithFeedback, downloadTelemetryJson, smoothScrollTo, extractServiceName, closeAllExpandedItems, renderTableHeader, renderLimitNote, preserveSearchFilter, setupCopyableIds, spanStatusLabel , escapeHtml } from './utils.js';
+import { matchesSearch, parseServiceQuery } from './serviceQuery.js';
 
 let currentSpanDetail = null;
 let currentSpanData = null;
@@ -45,7 +46,7 @@ export function renderSpans(spans) {
         const serviceName = span.service_name || '-';
 
         return `
-            <div class="span-row-wrapper">
+            <div class="span-row-wrapper" data-services="${escapeHtml(JSON.stringify([serviceName]))}">
                 <div class="trace-item data-table-row" data-span-id="${escapeHtml(span.span_id)}">
                     <div class="trace-time text-mono text-muted" style="flex: 0 0 100px;">${startTime}</div>
                     <div class="span-service text-truncate" style="flex: 0 0 120px;" title="${escapeHtml(serviceName)}">${escapeHtml(serviceName)}</div>
@@ -100,7 +101,7 @@ export function filterSpans() {
     const searchInput = document.getElementById('span-search');
     if (!searchInput) return;
 
-    const searchTerm = searchInput.value.toLowerCase();
+    const searchTerm = searchInput.value;
     const spanRows = document.querySelectorAll('#spans-container .span-row-wrapper');
 
     spanRows.forEach(row => {
@@ -129,8 +130,7 @@ export function filterSpans() {
         // Check search filter
         let showBySearch = true;
         if (searchTerm) {
-            const rowText = row.textContent.toLowerCase();
-            showBySearch = rowText.includes(searchTerm);
+            showBySearch = matchesSearch(searchTerm, row.textContent, JSON.parse(row.dataset.services));
         }
 
         // Show row only if both filters pass
@@ -165,12 +165,13 @@ export function clearSpanFilter() {
         btn.classList.toggle('active', btn.dataset.status === 'all');
     });
     filterSpans();
+    // The list may have been loaded for one service only
+    import('./api.js').then(api => api.loadSpans());
 }
 
 export function getServiceFilter() {
-    // Get service filter from URL or other source if needed
-    // For now, return null to load all spans
-    return null;
+    // "service:<name>" in the search box is also applied by the API, so quiet services are not crowded out
+    return parseServiceQuery(document.getElementById('span-search')?.value || '');
 }
 
 function showSpanDetail(spanId, spans) {

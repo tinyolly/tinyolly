@@ -52,7 +52,9 @@ git clone https://github.com/tinyolly/tinyolly && cd tinyolly
 
 ```bash
 ./scripts/colima-up.sh && ./scripts/kind-up.sh
-./k8s/01-deploy-tinyolly.sh             # UI on http://localhost:5005
+./build/local/build-core-kind.sh      # build first so the deploy uses local images
+./k8s/01-deploy-tinyolly.sh
+./k8s-otel-demo/01-deploy-otel-demo-helm.sh
 ```
 
 Docker cannot find `docker.sock`? Run `./scripts/colima-up.sh` again ([why](docs/kubernetes.md)).
@@ -67,10 +69,9 @@ URLs used in the demo:
 
 ### Add the OpenTelemetry Demo
 
-The Astronomy Shop, a web shop with a load generator, sending to TinyOlly:
+The last command above deploys the Astronomy Shop, a web shop with a load generator, sending to TinyOlly. To reach it:
 
 ```bash
-./k8s-otel-demo/01-deploy-otel-demo-helm.sh
 kubectl port-forward svc/frontend-proxy 8080:8080 >/tmp/pf-shop.log 2>&1 &     # shop on http://localhost:8080
 ```
 
