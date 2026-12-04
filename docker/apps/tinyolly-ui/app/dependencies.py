@@ -10,7 +10,8 @@ from .managers.websocket import ConnectionManager
 @lru_cache()
 def get_storage() -> Storage:
     """Get storage instance (singleton)."""
-    return Storage()
+    # The OTLP receiver shares this database and runs expiry and size trimming; a second loop only adds lock contention.
+    return Storage(cleanup=False)
 
 
 # Singleton instances

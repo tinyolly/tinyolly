@@ -9,7 +9,10 @@ Imported dashboards live in memory on purpose. Metrics have their own share of t
 ## Check first
 1. `./scripts/test-all.sh --stack` has not run since the retention and collector changes (~8 min; applies every preset
    to the running stack and may clear stored data, so ask first).
-2. The UI and OTLP receiver logged occasional `database is locked` errors while ingesting: telemetry may be dropped.
+2. `database is locked` while ingesting (seen once in ~26 min on the demo, 2026-12-01). Mitigated, not root-caused: the
+   receiver now answers lock errors with `UNAVAILABLE` so the collector resends, and only the receiver runs cleanup
+   (the UI passes `cleanup=False`). 35 min clean afterwards. Still unknown: what held the lock (likely size trimming);
+   add cleanup duration logging if it recurs.
 3. `agentgateway-demo/manifests/telemetry/metrics-collector.yaml` has collector 0.166.0 but not the agentgateway
    dashboard changes made in `agentgateway-demo/tinyolly/manifests/metrics-collector.yaml`.
 

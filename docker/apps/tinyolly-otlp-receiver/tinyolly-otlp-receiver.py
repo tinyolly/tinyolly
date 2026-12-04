@@ -8,6 +8,7 @@ import concurrent.futures
 import logging
 import os
 import signal
+import sqlite3
 import sys
 import threading
 import time
@@ -109,6 +110,10 @@ def _fail(context, what, error):
     if isinstance(error, concurrent.futures.TimeoutError):
         context.set_code(grpc.StatusCode.DEADLINE_EXCEEDED)
         context.set_details(f"timed out storing {what}")
+    elif isinstance(error, sqlite3.OperationalError) and "database is locked" in str(error):
+        # Retryable, so the collector resends the batch. INTERNAL would make it drop the data.
+        context.set_code(grpc.StatusCode.UNAVAILABLE)
+        context.set_details(f"storage busy, retry {what}")
     else:
         context.set_code(grpc.StatusCode.INTERNAL)
         context.set_details(f"failed to process {what}: {error}")
