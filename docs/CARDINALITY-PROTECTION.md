@@ -1,6 +1,6 @@
 ---
 title: "Cardinality Protection"
-description: "Limit on unique metric names, environment variables, Docker and Kubernetes configuration"
+description: "Limits on metric names and series, environment variables, Docker and Kubernetes configuration"
 ---
 
 # Cardinality Protection
@@ -12,7 +12,7 @@ description: "Limit on unique metric names, environment variables, Docker and Ku
 
 ---
 
-TinyOlly includes built-in protection against metric cardinality explosion with a configurable limit on unique metric names.
+TinyOlly includes built-in protection against metric cardinality explosion with configurable limits on unique metric names and on the series of each metric.
 
 ## Configuration
 
@@ -21,6 +21,7 @@ TinyOlly includes built-in protection against metric cardinality explosion with 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `MAX_METRIC_CARDINALITY` | 1000 | Maximum unique metric names |
+| `MAX_SERIES_PER_METRIC` | 2000 | Maximum series (distinct resource and attribute combinations) per metric. New series beyond it are dropped; existing ones keep updating |
 | `SQLITE_TTL_SECONDS` | 1800 | Data retention in seconds (alias: `REDIS_TTL`) |
 
 ### Kubernetes Deployment

@@ -185,7 +185,8 @@ class MetricsMixin:
         """Write many datapoints on ONE connection in ONE transaction (was a connection + transaction per point).
 
         Cardinality protection: a metric name that is not yet stored is dropped once `max_cardinality`
-        distinct live names exist; drops are counted in cardinality_meta (shown as metrics_dropped).
+        distinct live names exist, and a new series (resource + attributes) is dropped once its metric has
+        `max_series_per_metric` live ones. Drops are counted in cardinality_meta (shown as metrics_dropped).
         """
         if not datapoints:
             return
@@ -201,16 +202,31 @@ class MetricsMixin:
                     known = {row[0] for row in await cur.fetchall()}
                 dropped = 0
                 dropped_names: List[str] = []
+                series: Dict[str, set] = {}      # live series keys of each metric in this batch
 
                 for dp in datapoints:
                     name = dp["name"]
-                    if name not in known:
-                        if len(known) >= self.max_cardinality:
-                            dropped += 1
-                            if name not in dropped_names:
-                                dropped_names.append(name)
-                            continue
-                        known.add(name)
+                    if name not in series:
+                        async with conn.execute(
+                            "SELECT resource_hash, attr_hash FROM metrics_series_keys WHERE name = ? AND expires_at > ?",
+                            (name, now),
+                        ) as cur:
+                            series[name] = {(row[0], row[1]) for row in await cur.fetchall()}
+                    key = (self._hash_dict(dp.get("resource") or {}), self._hash_dict(dp.get("attributes") or {}))
+                    over_names = name not in known and len(known) >= self.max_cardinality
+                    over_series = key not in series[name] and len(series[name]) >= self.max_series_per_metric
+                    if over_names or over_series:
+                        dropped += 1
+                        if name not in dropped_names:
+                            dropped_names.append(name)
+                        continue
+                    known.add(name)
+                    series[name].add(key)
+                    await conn.execute(
+                        "INSERT OR REPLACE INTO metrics_series_keys(name, resource_hash, attr_hash, expires_at) "
+                        "VALUES (?, ?, ?, ?)",
+                        (name, *key, expires_at),
+                    )
                     await self._write_one_datapoint(conn, dp, expires_at)
 
                 if dropped:
@@ -235,7 +251,8 @@ class MetricsMixin:
         merged = (existing + [n for n in names if n not in existing])[-50:]
         await conn.execute("INSERT OR REPLACE INTO cardinality_meta(key, value) VALUES ('metric_dropped_count', ?)", (str(total),))
         await conn.execute("INSERT OR REPLACE INTO cardinality_meta(key, value) VALUES ('metric_dropped_names', ?)", (json.dumps(merged),))
-        logger.warning(f"Metric cardinality limit ({self.max_cardinality}) reached: dropped {count} datapoint(s) for new names {names[:5]}")
+        logger.warning(f"Metric cardinality limit reached ({self.max_cardinality} names, {self.max_series_per_metric} series "
+                       f"per metric): dropped {count} datapoint(s) for {names[:5]}")
 
     async def _write_one_datapoint(self, conn: aiosqlite.Connection, dp: Dict[str, Any], expires_at: float) -> None:
         name = dp["name"]

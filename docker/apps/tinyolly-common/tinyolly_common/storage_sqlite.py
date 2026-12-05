@@ -22,6 +22,7 @@ from .storage_common import (
     MAX_DB_SIZE_MB,
     MAX_METRIC_CARDINALITY,
     MAX_PAGE_COUNT,
+    MAX_SERIES_PER_METRIC,
     METRICS_SIZE_SHARE,
     POOL_SIZE,
     SLOW_WRITE_SECONDS,
@@ -71,6 +72,7 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
         self.db_path = db_path
         self.ttl = ttl
         self.max_cardinality = max_cardinality
+        self.max_series_per_metric = MAX_SERIES_PER_METRIC
         self.cleanup = cleanup
         self.max_db_size_bytes = MAX_DB_SIZE_MB * 1024 * 1024
 
@@ -258,6 +260,15 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
                         data BLOB NOT NULL
                     );
 
+                    -- one row per live series, so the per-metric cap never scans the samples
+                    CREATE TABLE IF NOT EXISTS metrics_series_keys (
+                        name TEXT NOT NULL,
+                        resource_hash TEXT NOT NULL,
+                        attr_hash TEXT NOT NULL,
+                        expires_at REAL NOT NULL,
+                        PRIMARY KEY (name, resource_hash, attr_hash)
+                    ) WITHOUT ROWID;
+
                     CREATE TABLE IF NOT EXISTS metrics_exemplars (
                         name TEXT NOT NULL,
                         resource_hash TEXT NOT NULL,
@@ -404,6 +415,7 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
                         "traces",
                         "metrics_exemplars",
                         "metrics_series",
+                        "metrics_series_keys",
                         "metrics_resources",
                         "metrics_attributes",
                         "metrics_meta",
@@ -434,7 +446,7 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
         await conn.execute("DELETE FROM span_index WHERE span_id NOT IN (SELECT span_id FROM spans)")
         await conn.execute("DELETE FROM trace_spans WHERE span_id NOT IN (SELECT span_id FROM spans)")
         await conn.execute("DELETE FROM trace_index WHERE trace_id NOT IN (SELECT trace_id FROM trace_spans)")
-        for table in ("metrics_meta", "metrics_resources", "metrics_attributes", "metrics_names"):
+        for table in ("metrics_meta", "metrics_resources", "metrics_attributes", "metrics_names", "metrics_series_keys"):
             await conn.execute(f"DELETE FROM {table} WHERE name NOT IN (SELECT DISTINCT name FROM metrics_series)")
 
     async def _retry_locked(self, op, attempts: int = 6):
@@ -467,7 +479,7 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
                 await conn.execute("BEGIN IMMEDIATE")
                 started = time.monotonic()
                 for table in ("trace_logs", "logs", "events", "trace_spans", "spans", "span_index", "trace_index", "traces",
-                              "metrics_exemplars", "metrics_series", "metrics_resources", "metrics_attributes",
+                              "metrics_exemplars", "metrics_series", "metrics_series_keys", "metrics_resources", "metrics_attributes",
                               "metrics_meta", "metrics_names", "cardinality_meta"):
                     cur = await conn.execute(f"DELETE FROM {table}")
                     removed[table] = max(cur.rowcount or 0, 0)

@@ -70,6 +70,7 @@ TinyOlly includes built-in protection against cardinality explosions to prevent 
 
 - **Hard Limit**: 1000 unique metric names (`MAX_METRIC_CARDINALITY`).
 - **Visual Warning**: the Metrics tab shows `count/1000`, which turns red with a ⚠️ at 80% of the limit (the display assumes the default 1000).
-- **Behavior**: new metric names beyond the limit are dropped and counted (`metrics_dropped` in `/admin/stats`).
+- **Series Limit**: 2000 series per metric, meaning distinct resource and attribute combinations (`MAX_SERIES_PER_METRIC`). A metric labeled by something like a user ID stops growing there; other metrics are not affected.
+- **Behavior**: new metric names, and new series of a full metric, are dropped and counted (`metrics_dropped` in `/api/stats`). Existing series keep updating.
 
 See [Cardinality Protection](CARDINALITY-PROTECTION.md) for more details.

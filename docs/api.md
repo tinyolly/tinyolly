@@ -508,7 +508,7 @@ openapi-generator-cli generate \
 TinyOlly is designed for local development:
 
 - **Retention**: records expire after 30 minutes by default (`SQLITE_TTL_SECONDS`), and the SQLite database is capped at 256 MB (`MAX_DB_SIZE_MB`); the oldest records are evicted first when it fills. Metric samples are evicted only once they exceed their share of the cap (`METRICS_SIZE_SHARE`, default 0.25).
-- **Cardinality protection** limits unique metric names to 1000 (`MAX_METRIC_CARDINALITY`).
+- **Cardinality protection** limits unique metric names to 1000 (`MAX_METRIC_CARDINALITY`) and the series of each metric (distinct resource and attribute combinations) to 2000 (`MAX_SERIES_PER_METRIC`).
 - **Request size**: OTLP ingest bodies and gRPC messages are size-capped so a runaway exporter cannot fill the database; very large single batches may need the caps raised (see the receiver's `GRPC_MAX_MESSAGE_BYTES`).
 - **List endpoints** accept `limit` (max 5000).
 

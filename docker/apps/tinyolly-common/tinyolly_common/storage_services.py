@@ -531,6 +531,7 @@ class ServicesMixin:
             cardinality_info = {
                 "current": cardinality["current"],
                 "max": cardinality["max"],
+                "max_series_per_metric": self.max_series_per_metric,
                 "dropped": cardinality["dropped_count"],
                 "percent_used": round((cardinality["current"] / cardinality["max"]) * 100, 2)
                 if cardinality["max"] > 0
