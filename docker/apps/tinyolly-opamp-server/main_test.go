@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/open-telemetry/opamp-go/protobufs"
 )
@@ -193,13 +195,12 @@ func TestTargetedPostDoesNotChangeFleetConfigAndUnknownIs404(t *testing.T) {
 
 func TestAckAndFailureTracking(t *testing.T) {
 	s, h := newTestServer()
-	c := &fakeConn{1}
+	c := &recordingConn{}
 	s.handleAgentMessage(c, msgFrom(1, nil))
 	postConfig(t, h, "v: 1\n", "")
 	hash := newRemoteConfig("v: 1\n").hash
 
-	first := s.handleAgentMessage(c, msgFrom(1, nil))
-	if first.RemoteConfig == nil {
+	if len(c.sent) != 1 || c.sent[0].RemoteConfig == nil {
 		t.Fatal("config not delivered")
 	}
 	if second := s.handleAgentMessage(c, msgFrom(1, nil)); second.RemoteConfig != nil {
@@ -276,4 +277,80 @@ func TestStatusIsRaceFreeWithMessages(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+type recordingConn struct {
+	fakeConn
+	mu   sync.Mutex
+	sent []*protobufs.ServerToAgent
+	err  error
+}
+
+func (c *recordingConn) Send(ctx context.Context, m *protobufs.ServerToAgent) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.err == nil {
+		c.sent = append(c.sent, m)
+	}
+	return c.err
+}
+
+func TestPostPushesConfigToConnectedAgentImmediately(t *testing.T) {
+	s, h := newTestServer()
+	c := &recordingConn{}
+	s.handleAgentMessage(c, msgFrom(1, nil))
+	if rec := postConfig(t, h, "now: 1\n", ""); rec.Code != 200 {
+		t.Fatal(rec.Body.String())
+	}
+	if len(c.sent) != 1 || c.sent[0].RemoteConfig == nil || string(c.sent[0].RemoteConfig.Config.ConfigMap[""].Body) != "now: 1\n" {
+		t.Fatalf("config not pushed: %+v", c.sent)
+	}
+	if hex.EncodeToString(c.sent[0].InstanceUid) != hexID(1) {
+		t.Fatalf("push is addressed to %x", c.sent[0].InstanceUid)
+	}
+	if resp := s.handleAgentMessage(c, msgFrom(1, nil)); resp.RemoteConfig != nil {
+		t.Fatal("pushed config sent again on the next heartbeat")
+	}
+}
+
+func TestFailedPushIsRetriedOnTheNextHeartbeat(t *testing.T) {
+	s, h := newTestServer()
+	c := &recordingConn{err: errors.New("broken pipe")}
+	s.handleAgentMessage(c, msgFrom(1, nil))
+	postConfig(t, h, "retry: 1\n", "")
+	if resp := s.handleAgentMessage(c, msgFrom(1, nil)); resp.RemoteConfig == nil {
+		t.Fatal("config lost after a failed push")
+	}
+}
+
+func TestStaleDisconnectedAgentsArePruned(t *testing.T) {
+	s, h := newTestServer()
+	old, recent := &fakeConn{1}, &fakeConn{2}
+	s.handleAgentMessage(old, msgFrom(1, nil))
+	s.handleAgentMessage(recent, msgFrom(2, nil))
+	s.onConnectionClose(old)
+	s.onConnectionClose(recent)
+	s.agents[hexID(1)].LastSeen = time.Now().Add(-agentRetention - time.Second)
+	if st := status(t, h, hexID(1)).Status; st != "" {
+		t.Fatalf("stale agent still listed as %q", st)
+	}
+	if st := status(t, h, hexID(2)).Status; st != "disconnected" {
+		t.Fatalf("recently disconnected agent should stay, got %q", st)
+	}
+}
+
+func TestDefaultConfigViewPicksTheSameAgentEveryTime(t *testing.T) {
+	s, h := newTestServer()
+	for id := byte(9); id >= 1; id-- {
+		s.handleAgentMessage(&fakeConn{int(id)}, msgFrom(id, nil))
+	}
+	for i := 0; i < 20; i++ {
+		var out map[string]interface{}
+		if err := json.Unmarshal(do(h, "GET", "/config", "", "").Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
+		if out["instance_id"] != hexID(1) {
+			t.Fatalf("got agent %v, want %s", out["instance_id"], hexID(1))
+		}
+	}
 }

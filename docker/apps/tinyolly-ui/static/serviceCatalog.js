@@ -2,7 +2,7 @@
  * Service Catalog Module - Displays services with RED metrics and inline charts
  */
 import { serviceQuery } from './serviceQuery.js';
-import { formatTime, formatDuration, loadChartJs, escapeHtml, attachHoverEffects, renderEmptyState, sortItems, getSortIndicator, destroyChart, closeAllExpandedItems, formatCount, renderActionButton } from './utils.js';
+import { themeColor, formatTime, formatDuration, loadChartJs, escapeHtml, attachHoverEffects, renderEmptyState, sortItems, getSortIndicator, destroyChart, closeAllExpandedItems, formatCount, renderActionButton } from './utils.js';
 
 // How per-service actions (Traces/Spans/Logs/Metrics/Map) are shown:
 //   'menu'    - click the service name to open a popover menu (current)
@@ -364,7 +364,7 @@ async function renderServiceMetricChart(canvas, metricName, serviceName, service
             chartHeader.textContent = `${metricTypeLabel}: ${metricName} (No data)`;
             const ctx = canvas.getContext('2d');
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = 'var(--text-muted)';
+            ctx.fillStyle = themeColor('--text-muted');
             ctx.font = '12px Inter';
             ctx.textAlign = 'center';
             ctx.fillText('No data available', canvas.width / 2, 100);
@@ -382,7 +382,7 @@ async function renderServiceMetricChart(canvas, metricName, serviceName, service
             chartHeader.textContent = `${metricTypeLabel}: ${metricName} (No data for ${serviceName})`;
             const ctx = canvas.getContext('2d');
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = 'var(--text-muted)';
+            ctx.fillStyle = themeColor('--text-muted');
             ctx.font = '12px Inter';
             ctx.textAlign = 'center';
             ctx.fillText('No data available for this service', canvas.width / 2, 100);
@@ -424,7 +424,7 @@ async function renderServiceMetricChart(canvas, metricName, serviceName, service
             if (!latestDatapoint || !latestDatapoint.histogram) {
                 const ctx = canvas.getContext('2d');
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = 'var(--text-muted)';
+                ctx.fillStyle = themeColor('--text-muted');
                 ctx.font = '12px Inter';
                 ctx.textAlign = 'center';
                 ctx.fillText('No histogram data available', canvas.width / 2, 100);
@@ -438,7 +438,7 @@ async function renderServiceMetricChart(canvas, metricName, serviceName, service
             if (bucketCounts.length === 0) {
                 const ctx = canvas.getContext('2d');
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = 'var(--text-muted)';
+                ctx.fillStyle = themeColor('--text-muted');
                 ctx.font = '12px Inter';
                 ctx.textAlign = 'center';
                 ctx.fillText('No histogram buckets available', canvas.width / 2, 100);
@@ -536,7 +536,7 @@ async function renderServiceMetricChart(canvas, metricName, serviceName, service
             if (sortedTimes.length === 0) {
                 const ctx = canvas.getContext('2d');
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = 'var(--text-muted)';
+                ctx.fillStyle = themeColor('--text-muted');
                 ctx.font = '12px Inter';
                 ctx.textAlign = 'center';
                 ctx.fillText('No counter data available', canvas.width / 2, 100);
@@ -627,7 +627,7 @@ async function renderServiceMetricChart(canvas, metricName, serviceName, service
         console.error(`Error rendering chart for ${metricName}:`, error);
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'var(--text-muted)';
+        ctx.fillStyle = themeColor('--text-muted');
         ctx.font = '12px Inter';
         ctx.textAlign = 'center';
         ctx.fillText('Error loading chart', canvas.width / 2, 100);

@@ -131,6 +131,7 @@ export function startAutoRefresh() {
     stopAutoRefresh();
 
     autoRefreshInterval = setInterval(() => {
+        if (document.hidden) return;   // nobody is looking; the next visible tick catches up
         const now = Date.now();
 
         // Don't refresh if user has an active search filter on the current tab

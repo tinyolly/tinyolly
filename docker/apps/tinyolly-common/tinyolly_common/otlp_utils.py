@@ -4,6 +4,7 @@ Centralized to avoid code duplication across trace, log, and metric processing.
 """
 import base64
 import binascii
+import json
 from typing import Any, Dict, List, Optional, Union
 
 
@@ -44,6 +45,28 @@ def parse_attributes(attrs_list: List[Dict[str, Any]]) -> Dict[str, Any]:
             result[key] = str(value_obj)
     
     return result
+
+
+def _any_value(value: Any) -> Any:
+    """Python value of an OTLP AnyValue."""
+    if not isinstance(value, dict):
+        return value
+    if "kvlistValue" in value:
+        return {kv.get("key", ""): _any_value(kv.get("value", {})) for kv in value["kvlistValue"].get("values", [])}
+    if "arrayValue" in value:
+        return [_any_value(v) for v in value["arrayValue"].get("values", [])]
+    if "intValue" in value:
+        return int(value["intValue"])
+    for key in ("stringValue", "boolValue", "doubleValue", "bytesValue"):
+        if key in value:
+            return value[key]
+    return ""
+
+
+def body_to_text(body: Any) -> str:
+    """A log body as text: strings as they are, everything else as JSON."""
+    value = _any_value(body)
+    return value if isinstance(value, str) else json.dumps(value)
 
 
 def extract_resource_attributes(resource: Dict[str, Any]) -> Dict[str, Any]:

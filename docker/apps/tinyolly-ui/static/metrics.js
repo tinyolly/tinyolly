@@ -2,7 +2,7 @@
  * Metrics Module - OTEL Format with Resources, Attributes, and Exemplars
  */
 console.log("Metrics Module Loaded - Version 2 (Redesigned Table)");
-import { loadChartJs, renderActionButton, copyToClipboard, downloadJson, renderEmptyState, getColorForIndex, createModal, closeModal, formatCount, escapeHtml } from './utils.js';
+import { themeColor, loadChartJs, renderActionButton, copyToClipboard, downloadJson, renderEmptyState, getColorForIndex, createModal, closeModal, formatCount, escapeHtml } from './utils.js';
 
 // State management
 const MAX_METRICS_IN_MEMORY = 1000; // Prevent unbounded memory growth
@@ -462,7 +462,7 @@ function renderMetricChart(metric, data, canvas, chartId) {
         canvas.height = rect.height || 300;
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'var(--text-muted)';
+        ctx.fillStyle = themeColor('--text-muted');
         ctx.font = '12px Inter';
         ctx.textAlign = 'center';
         ctx.fillText('No data available', canvas.width / 2, canvas.height / 2);
@@ -479,7 +479,7 @@ function renderMetricChart(metric, data, canvas, chartId) {
         canvas.height = rect.height || 300;
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'var(--text-muted)';
+        ctx.fillStyle = themeColor('--text-muted');
         ctx.font = '12px Inter';
         ctx.textAlign = 'center';
         ctx.fillText('No datapoints available', canvas.width / 2, canvas.height / 2);
@@ -522,7 +522,7 @@ function renderGaugeChart(metric, data, canvas, chartId) {
         canvas.height = rect.height || 300;
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'var(--text-muted)';
+        ctx.fillStyle = themeColor('--text-muted');
         ctx.font = '12px Inter';
         ctx.textAlign = 'center';
         ctx.fillText('No datapoints available', canvas.width / 2, canvas.height / 2);
@@ -534,7 +534,7 @@ function renderGaugeChart(metric, data, canvas, chartId) {
     if (!latestDp) {
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'var(--text-muted)';
+        ctx.fillStyle = themeColor('--text-muted');
         ctx.font = '12px Inter';
         ctx.textAlign = 'center';
         ctx.fillText('No datapoint available', canvas.width / 2, 150);
@@ -639,7 +639,7 @@ function renderSumChart(metric, data, canvas, chartId) {
         canvas.height = rect.height || 300;
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'var(--text-muted)';
+        ctx.fillStyle = themeColor('--text-muted');
         ctx.font = '12px Inter';
         ctx.textAlign = 'center';
         ctx.fillText('No series data available', canvas.width / 2, canvas.height / 2);
@@ -654,7 +654,7 @@ function renderSumChart(metric, data, canvas, chartId) {
         canvas.height = rect.height || 300;
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'var(--text-muted)';
+        ctx.fillStyle = themeColor('--text-muted');
         ctx.font = '12px Inter';
         ctx.textAlign = 'center';
         ctx.fillText('No datapoints available', canvas.width / 2, canvas.height / 2);
@@ -851,7 +851,7 @@ function renderHistogramChart(metric, data, canvas, chartId) {
     if (labels.length === 0) {
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'var(--text-muted)';
+        ctx.fillStyle = themeColor('--text-muted');
         ctx.font = '12px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('No histogram data available', canvas.width / 2, canvas.height / 2);

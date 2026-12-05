@@ -12,7 +12,7 @@ from fastapi.templating import Jinja2Templates
 
 from .core.logging import setup_logging
 from .core.middleware import setup_middleware
-from .core.telemetry import setup_telemetry
+from .core.telemetry import get_metrics
 from .dependencies import get_storage
 from .routers import admin, dashboards, ingest, opamp, promql, query, services, system
 from .routers.system import set_templates
@@ -23,8 +23,8 @@ asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
 # Setup logging
 setup_logging()
 
-# Setup telemetry
-setup_telemetry()
+# Setup telemetry (once: get_metrics caches it; calling setup_telemetry here too exported every log twice)
+get_metrics()
 
 
 @asynccontextmanager

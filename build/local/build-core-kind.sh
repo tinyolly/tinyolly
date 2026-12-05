@@ -72,6 +72,13 @@ kind load docker-image tinyolly/otlp-receiver:latest --name "$KIND_CLUSTER"
 kind load docker-image tinyolly/opamp-server:latest --name "$KIND_CLUSTER"
 kind load docker-image tinyolly/otel-supervisor:latest --name "$KIND_CLUSTER"
 
+# The tags stay :latest, so running pods keep the old image until restarted.
+for d in tinyolly-ui tinyolly-mcp tinyolly-otlp-receiver tinyolly-opamp-server otel-collector; do
+  if kubectl --context "kind-$KIND_CLUSTER" get deploy "$d" >/dev/null 2>&1; then
+    kubectl --context "kind-$KIND_CLUSTER" rollout restart "deploy/$d"
+  fi
+done
+
 echo ""
 echo "=========================================="
 echo "✓ Core images built in kind"

@@ -254,7 +254,9 @@ def s_baseline():
     check("service map has frontend -> backend edge", any(e.get("source") == fe and e.get("target") == be for e in edges)
           or any(e.get("data", {}).get("source") == fe for e in edges), edges[:3])
 
-    sm = eventually(lambda: (lambda n: n.get("traces.span.metrics.calls") if n else None)(metric_names()), 40)
+    # wait for this run's service: with other traffic (the demo) the metric exists before our spans are flushed
+    sm = eventually(lambda: (lambda m: m if m and fe in m.get("services", []) else None)(
+        metric_names().get("traces.span.metrics.calls")), 40)
     check("collector spanmetrics connector produced RED metrics", sm and fe in sm.get("services", []), sm)
 
     # direct JSON ingest into the UI (bypasses the collector): hex ids, resource attrs and shape validation

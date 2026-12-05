@@ -3,9 +3,10 @@
 
 import time
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .otlp_utils import (
+    body_to_text,
     extract_resource_attributes,
     normalize_id,
     parse_attributes,
@@ -29,16 +30,15 @@ class LogsMixin:
                 scope = scope_logs.get("scope", {})
 
                 for log_record in scope_logs.get("logRecords", []):
-                    time_unix_nano = log_record.get("timeUnixNano", "0")
-                    if isinstance(time_unix_nano, str):
-                        time_unix_nano = int(time_unix_nano)
+                    time_unix_nano = (int(log_record.get("timeUnixNano") or 0)
+                                      or int(log_record.get("observedTimeUnixNano") or 0))
                     timestamp = time_unix_nano / 1_000_000_000 if time_unix_nano else time.time()
 
                     trace_id = normalize_id(log_record.get("traceId"), 16)
                     span_id = normalize_id(log_record.get("spanId"), 8)
 
                     body = log_record.get("body", {})
-                    message = body.get("stringValue", "") if isinstance(body, dict) else str(body)
+                    message = body_to_text(body)
                     severity = log_record.get("severityText", "INFO")
 
                     logs.append(
@@ -116,6 +116,33 @@ class LogsMixin:
                 raise
             finally:
                 await conn.close()
+
+    async def tail_logs(self, cursor: Optional[int], limit: int = 1000) -> Tuple[List[Dict[str, Any]], int]:
+        """Logs stored after `cursor` in arrival order, plus the next cursor. None starts with the newest 10.
+
+        Follows insertion order (rowid), so bursts and late timestamps are not skipped.
+        """
+        await self._ensure_initialized()
+        now = time.time()
+        conn = await self._connect()
+        try:
+            async with conn.execute("SELECT COALESCE(MAX(rowid), 0) FROM logs") as cur:
+                newest = int((await cur.fetchone())[0])
+            if cursor is None:
+                sql, params = "SELECT rowid, data FROM logs WHERE expires_at > ? ORDER BY rowid DESC LIMIT 10", (now,)
+            else:
+                if cursor > newest:      # the table was emptied and rowids started over
+                    cursor = 0
+                sql = "SELECT rowid, data FROM logs WHERE rowid > ? AND expires_at > ? ORDER BY rowid LIMIT ?"
+                params = (cursor, now, limit)
+            async with conn.execute(sql, params) as cur:
+                rows = list(await cur.fetchall())
+            if cursor is None:
+                rows.reverse()
+            next_cursor = rows[-1][0] if rows else (newest if cursor is None else cursor)
+            return [self._decompress_if_needed(row[1]) for row in rows], next_cursor
+        finally:
+            await conn.close()
 
     async def get_logs(self, trace_id: Optional[str] = None, limit: int = 100) -> List[Dict[str, Any]]:
         await self._ensure_initialized()

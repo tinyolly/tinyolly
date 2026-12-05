@@ -263,7 +263,7 @@ class MetricsMixin:
             VALUES (?, ?, ?)
             ON CONFLICT(name, resource_json) DO UPDATE SET expires_at=excluded.expires_at
             """,
-            (name, orjson.dumps(resource).decode("utf-8"), expires_at),
+            (name, orjson.dumps(resource, option=orjson.OPT_SORT_KEYS).decode("utf-8"), expires_at),
         )
         if attributes:
             await conn.execute(

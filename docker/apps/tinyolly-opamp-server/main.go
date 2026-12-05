@@ -17,6 +17,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"syscall"
@@ -79,6 +80,12 @@ type OpAMPServer struct {
 	currentConfig  string                   // what GET /config shows when no agent is connected
 
 }
+
+// agentRetention is how long a disconnected agent stays listed.
+const agentRetention = 10 * time.Minute
+
+// pushTimeout bounds one immediate config push; a heartbeat retries a failed one.
+const pushTimeout = 5 * time.Second
 
 // maxConfigBodyBytes caps the size of a POST /config body.
 const maxConfigBodyBytes = 1 << 20 // 1 MiB
@@ -217,21 +224,82 @@ func (s *OpAMPServer) handleAgentMessage(conn types.Connection, msg *protobufs.A
 		s.recordConfigStatus(agent, hex.EncodeToString(rcs.LastRemoteConfigHash), rcs)
 	}
 
-	if cfg := s.configFor(instanceID); cfg != nil &&
-		agent.AppliedConfigHash != cfg.hash && agent.failedHash != cfg.hash && agent.sentHash != cfg.hash {
-		log.Printf("Sending config %s to agent %s", cfg.hash[:12], instanceID)
-		agent.sentHash = cfg.hash
-		if agent.ConfigStatus != "applying" {
-			agent.ConfigStatus = "pending"
+	response.RemoteConfig = s.offerConfig(agent)
+	return response
+}
+
+// offerConfig returns the config to send to this agent now (nil if there is nothing new) and marks it as sent.
+// The caller holds agentsMu.
+func (s *OpAMPServer) offerConfig(agent *AgentState) *protobufs.AgentRemoteConfig {
+	cfg := s.configFor(agent.InstanceID)
+	if cfg == nil || agent.AppliedConfigHash == cfg.hash || agent.failedHash == cfg.hash || agent.sentHash == cfg.hash {
+		return nil
+	}
+	log.Printf("Sending config %s to agent %s", cfg.hash[:12], agent.InstanceID)
+	agent.sentHash = cfg.hash
+	if agent.ConfigStatus != "applying" {
+		agent.ConfigStatus = "pending"
+	}
+	return &protobufs.AgentRemoteConfig{
+		Config: &protobufs.AgentConfigMap{
+			ConfigMap: map[string]*protobufs.AgentConfigObject{"": {Body: []byte(cfg.body)}},
+		},
+		ConfigHash: []byte(cfg.hash),
+	}
+}
+
+type configPush struct {
+	instanceID string
+	conn       types.Connection
+	message    *protobufs.ServerToAgent
+}
+
+// pushConfigs sends queued configs now instead of waiting for each agent's next heartbeat (~30 s).
+func (s *OpAMPServer) pushConfigs(ids []string) {
+	var pushes []configPush
+	s.agentsMu.Lock()
+	for _, id := range ids {
+		agent, ok := s.agents[id]
+		if !ok || agent.conn == nil {
+			continue
 		}
-		response.RemoteConfig = &protobufs.AgentRemoteConfig{
-			Config: &protobufs.AgentConfigMap{
-				ConfigMap: map[string]*protobufs.AgentConfigObject{"": {Body: []byte(cfg.body)}},
-			},
-			ConfigHash: []byte(cfg.hash),
+		uid, err := hex.DecodeString(id)
+		if err != nil {
+			continue
+		}
+		if rc := s.offerConfig(agent); rc != nil {
+			pushes = append(pushes, configPush{id, agent.conn,
+				&protobufs.ServerToAgent{InstanceUid: uid, Capabilities: serverCapabilities, RemoteConfig: rc}})
 		}
 	}
-	return response
+	s.agentsMu.Unlock()
+
+	// Send without the lock: a slow agent must not stall every other agent's messages.
+	for _, p := range pushes {
+		ctx, cancel := context.WithTimeout(context.Background(), pushTimeout)
+		err := p.conn.Send(ctx, p.message)
+		cancel()
+		if err != nil {
+			log.Printf("Push to agent %s failed, will retry on its next message: %v", p.instanceID, err)
+			s.agentsMu.Lock()
+			if agent, ok := s.agents[p.instanceID]; ok && agent.conn == p.conn {
+				agent.sentHash = ""
+			}
+			s.agentsMu.Unlock()
+		}
+	}
+}
+
+// pruneAgents forgets agents disconnected for longer than agentRetention. The caller holds agentsMu.
+func (s *OpAMPServer) pruneAgents() {
+	for id, agent := range s.agents {
+		if agent.Status == "disconnected" && time.Since(agent.LastSeen) > agentRetention {
+			delete(s.agents, id)
+			s.configMu.Lock()
+			delete(s.pendingConfigs, id)
+			s.configMu.Unlock()
+		}
+	}
 }
 
 // recordConfigStatus updates delivery tracking from the agent's RemoteConfigStatus. The hash the agent echoes
@@ -334,12 +402,13 @@ func (s *OpAMPServer) handleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Snapshot by value under the lock: encoding live pointers after unlocking raced with onMessage.
-	s.agentsMu.RLock()
+	s.agentsMu.Lock()
+	s.pruneAgents()
 	agentsCopy := make(map[string]AgentState, len(s.agents))
 	for k, v := range s.agents {
 		agentsCopy[k] = *v
 	}
-	s.agentsMu.RUnlock()
+	s.agentsMu.Unlock()
 
 	response := StatusResponse{
 		Status:     "ok",
@@ -377,8 +446,13 @@ func (s *OpAMPServer) handleGetConfig(w http.ResponseWriter, r *http.Request) {
 			s.appliedFields(out, agent)
 		}
 	} else {
-		for _, agent := range s.agents { // first connected agent
-			if agent.Status == "connected" {
+		ids := make([]string, 0, len(s.agents))
+		for id := range s.agents {
+			ids = append(ids, id)
+		}
+		sort.Strings(ids) // map order is random: the view must not jump between agents
+		for _, id := range ids {
+			if agent := s.agents[id]; agent.Status == "connected" {
 				found = true
 				out = map[string]interface{}{
 					"instance_id":   agent.InstanceID,
@@ -461,6 +535,7 @@ func (s *OpAMPServer) handleUpdateConfig(w http.ResponseWriter, r *http.Request)
 		}
 	}
 	s.agentsMu.Unlock()
+	s.pushConfigs(affectedIDs)
 
 	response := ConfigUpdateResponse{
 		Status:      "pending",
@@ -633,7 +708,10 @@ func run() int {
 		log.Printf("Warning: Failed to initialize telemetry: %v", err)
 	} else {
 		defer func() {
-			if err := shutdown(ctx); err != nil {
+			// ctx is already cancelled by the signal: flushing needs its own.
+			flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := shutdown(flushCtx); err != nil {
 				log.Printf("Error shutting down telemetry: %v", err)
 			}
 		}()

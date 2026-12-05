@@ -94,7 +94,7 @@ async def ingest_traces(
 
         # Track ingestion metrics
         metrics["ingestion_counter"].add(len(spans_to_store), {"type": "spans"})
-        metrics["storage_operations_counter"].add(1, {"operation": "store_spans", "count": len(spans_to_store)})
+        metrics["storage_operations_counter"].add(1, {"operation": "store_spans"})
 
     return {'status': 'ok'}
 
@@ -160,7 +160,7 @@ async def ingest_logs(
 
         # Track ingestion metrics
         metrics["ingestion_counter"].add(len(valid_logs), {"type": "logs"})
-        metrics["storage_operations_counter"].add(1, {"operation": "store_logs", "count": len(valid_logs)})
+        metrics["storage_operations_counter"].add(1, {"operation": "store_logs"})
 
     return {'status': 'ok'}
 
@@ -231,7 +231,7 @@ async def ingest_metrics(
 
         # Track ingestion metrics
         metrics["ingestion_counter"].add(metric_count, {"type": "metrics"})
-        metrics["storage_operations_counter"].add(1, {"operation": "store_metrics", "count": metric_count})
+        metrics["storage_operations_counter"].add(1, {"operation": "store_metrics"})
     else:
         # Legacy format - handle array or single metric
         metrics_data = data if isinstance(data, list) else [data]
@@ -244,6 +244,6 @@ async def ingest_metrics(
 
             # Track ingestion metrics
             metrics["ingestion_counter"].add(len(valid_metrics), {"type": "metrics"})
-            metrics["storage_operations_counter"].add(1, {"operation": "store_metrics", "count": len(valid_metrics)})
+            metrics["storage_operations_counter"].add(1, {"operation": "store_metrics"})
 
     return {'status': 'ok'}

@@ -212,26 +212,16 @@ async def stream_logs(storage: Storage = Depends(get_storage)):
     logger = logging.getLogger(__name__)
     
     async def event_generator():
-        sent_log_ids = set()
+        cursor = None
         
         while True:
             try:
-                # Get recent logs
-                logs = await storage.get_logs(None, 10)
-                
-                # Send only new logs
+                logs, cursor = await storage.tail_logs(cursor)
                 for log in logs:
-                    log_id = log.get('log_id')
-                    if log_id and log_id not in sent_log_ids:
-                        sent_log_ids.add(log_id)
-                        # Keep set size manageable
-                        if len(sent_log_ids) > 1000:
-                            sent_log_ids.clear()
-                        
-                        yield f"data: {json.dumps(log)}\n\n"
+                    yield f"data: {json.dumps(log)}\n\n"
                 
-                # Wait before next check
-                await asyncio.sleep(2)
+                # Wait before next check; skip the wait while catching up on a burst
+                await asyncio.sleep(0.1 if len(logs) >= 1000 else 2)
 
             except asyncio.CancelledError:
                 # Client disconnected, stop streaming
@@ -352,10 +342,10 @@ async def query_metrics(
     if request:
         for param, value in request.query_params.items():
             if param.startswith('resource.'):
-                key = param.replace('resource.', '')
+                key = param.removeprefix('resource.')
                 resource_filter[key] = value
             elif param.startswith('attribute.'):
-                key = param.replace('attribute.', '')
+                key = param.removeprefix('attribute.')
                 attr_filter[key] = value
     
     # Get metadata
@@ -484,7 +474,7 @@ async def get_metric_attributes(
     if request:
         for param, value in request.query_params.items():
             if param.startswith('resource.'):
-                key = param.replace('resource.', '')
+                key = param.removeprefix('resource.')
                 resource_filter[key] = value
     
     attributes = await storage.get_all_attributes(

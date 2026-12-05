@@ -313,6 +313,11 @@ export function renderTableHeader(columns) {
     `;
 }
 
+/** The value of a CSS variable, for canvas drawing (fillStyle ignores 'var(--x)'). */
+export function themeColor(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888888';
+}
+
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 /**

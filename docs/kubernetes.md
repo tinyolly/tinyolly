@@ -76,7 +76,7 @@ kubectl logs deploy/otel-collector --tail 20
 kubectl logs deploy/load-generator --tail 20
 ```
 
-**Port already in use:** the cluster needs 4317, 4318, 5001, 5005, 8765 and 19291 on your Mac.
+**Port already in use:** the cluster needs 4317, 4318, 5005, 8765 and 19291 on your Mac.
 
 **`failed to connect to the docker API at unix://.../docker.sock`:** the `colima-tinyolly` docker context points at an old socket path, usually because `COLIMA_HOME` changed or names a missing directory (Colima then uses `~/.colima`). Run `./scripts/colima-up.sh`; the deploy scripts repair this too. Then drop any stale `export COLIMA_HOME=...` from your shell profile.
 

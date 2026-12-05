@@ -518,7 +518,7 @@ class ServicesMixin:
             async with conn.execute("PRAGMA page_size") as cur:
                 page_size = int((await cur.fetchone())[0])
 
-            size_bytes = page_count * page_size
+            size_bytes = await self._get_db_size(conn)   # free pages left by deletes are not stored data
             db_stats = {
                 "path": self.db_path,
                 "size_bytes": size_bytes,

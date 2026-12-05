@@ -9,6 +9,7 @@ import { loadOpampStatus, initCollector } from './collector.js';
 import { postureSummary } from './serviceMapUtils.js';
 
 const requestInFlight = {
+    traces: false,
     spans: false,
     logs: false,
 };
@@ -24,6 +25,8 @@ export async function loadStats() {
 }
 
 export async function loadTraces() {
+    if (requestInFlight.traces) return;
+    requestInFlight.traces = true;
     try {
         const response = await fetch('/api/traces?limit=1000');
         let traces = await response.json();
@@ -35,6 +38,8 @@ export async function loadTraces() {
     } catch (error) {
         console.error('Error loading traces:', error);
         document.getElementById('traces-container').innerHTML = renderErrorState('Error loading traces');
+    } finally {
+        requestInFlight.traces = false;
     }
 }
 
@@ -103,7 +108,7 @@ export async function loadLogs(filterTraceId = null, options = {}) {
     try {
         let url = '/api/logs?limit=1000';
         if (filterTraceId) {
-            url += `&trace_id=${filterTraceId}`;
+            url += `&trace_id=${encodeURIComponent(filterTraceId)}`;
         } else {
             const input = document.getElementById('trace-id-filter');
             if (input && input.value) {
@@ -194,7 +199,7 @@ export async function refreshServiceMap() {
 }
 
 export async function fetchTraceDetail(traceId) {
-    const response = await fetch(`/api/traces/${traceId}`);
+    const response = await fetch(`/api/traces/${encodeURIComponent(traceId)}`);
     return await response.json();
 }
 
