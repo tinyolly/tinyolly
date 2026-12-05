@@ -64,7 +64,7 @@ The scripts pick one from your Mac's RAM. To override, put `PROFILE=lean` or `PR
 To resize an existing VM: `colima stop -p tinyolly`, then `./scripts/colima-up.sh`. `COLIMA_CPU`, `COLIMA_MEMORY` and `COLIMA_DISK` override the numbers.
 
 !!! warning "`full` can drop telemetry"
-    Under `full` load some batches are lost (`database is locked` or timeouts in the `tinyolly-otlp-receiver` log). `full` is not yet verified on a 64 GB Mac.
+    Under `full` load some batches can be lost (`database is locked` or timeouts in the `tinyolly-otlp-receiver` log). After the 2026-12-05 SQLite changes, a stack test on a 64 GB Mac logged no lock errors, but longer runs are not verified.
 
 ## Troubleshooting
 

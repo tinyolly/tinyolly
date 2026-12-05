@@ -4,22 +4,25 @@ Written 2026-12-05. Full plan: `../../tinyolly-plan.md` (outside the repo: decis
 Older plans were removed; `git log --diff-filter=D --stat -- plans/` finds them.
 
 ## Where things stand
-Cleanup phases 1-4 are done. Nothing is pushed or merged to `main`; stay on branches until fully tested.
+Cleanup phases 1-5 are done.
 
-| Repo (in `/Volumes/Code`) | Branch | HEAD |
-|---|---|---|
-| tinyolly | `cleanup/phase2` | 9ce067a |
-| agentgateway-demo | `cleanup/tinyolly-renames` | 8dccfed |
-| istio-ambient-demo (moved 2026-12-05, old copy kept) | `cleanup/tinyolly-renames` | 275fb74 |
+| Repo (in `/Volumes/Code`) | Work |
+|---|---|
+| tinyolly | phases 1-5 |
+| agentgateway-demo | TinyOlly script renames |
+| istio-ambient-demo (moved 2026-12-05, old copy kept) | TinyOlly script renames |
 
-2026-12-05: stack started on kind from fresh builds, all pods ready, UI answered 200. Browser checks: reported as
-seeming to work; the service filter, metric dropdowns and template apply (403) checks were not confirmed one by one.
+2026-12-05: `./scripts/test-all.sh --stack` passed (88/88 stack checks) with the `full` demo load and a nearly full
+database. Browser checks: reported as seeming to work; the service filter, metric dropdowns and template apply (403)
+checks were not confirmed one by one.
+
+Phase 5 (SQLite): pooled connections, response cache in process memory (`kv` table dropped, so a service map or
+catalog view reset is forgotten when the UI restarts), PASSIVE checkpoint, page ceiling 10% above the cap, no vacuum
+during reset, slow cleanup/reset logging, two-process test.
 
 `istio-ambient-demo/docs/DELEGATION.md` still points to old `/Volumes/external/code/` paths.
 
-## Cleanup phases (on hold)
-5. SQLite: plan #7 and #9 look covered by 4bf0a85. Left: PASSIVE WAL checkpoint, long-lived connections, cache out of
-   the kv table, `max_page_count` headroom, `_cache_set_json` lock, multi-process test.
+## Remaining cleanup phases (on hold)
 6. Demo-visible bugs and dead code.
 7. Consolidate and optimize.
 8. Document the code and docs.
@@ -32,12 +35,10 @@ seeming to work; the service filter, metric dropdowns and template apply (403) c
 - A filtered trace row keeps the whole trace's time and span count.
 
 ## Check first
-1. `./scripts/test-all.sh --stack` has not run since the retention and collector changes (~8 min; applies every preset
-   to the running stack and may clear stored data, so ask first).
-2. `database is locked` while ingesting (seen once in ~26 min on the demo, 2026-12-01). Mitigated, not root-caused: the
-   receiver now answers lock errors with `UNAVAILABLE` so the collector resends, and only the receiver runs cleanup
-   (the UI passes `cleanup=False`). 35 min clean afterwards. Still unknown: what held the lock (likely size trimming);
-   add cleanup duration logging if it recurs.
+1. Cleanup on a nearly full database can still take several seconds (9.1 s and 4.7 s on 2026-12-05); ingest in the
+   receiver waits behind it. Trimming in smaller batches is the next step.
+2. One `POST /admin/reset` returned 500 (`database is locked`) on 2026-12-05 before the Phase 5 changes. Cause not
+   confirmed; two full stack runs since then passed. Look for `SQLite ... took` warnings if it recurs.
 3. `agentgateway-demo/manifests/telemetry/metrics-collector.yaml` has collector 0.166.0 but not the agentgateway
    dashboard changes made in `agentgateway-demo/tinyolly/manifests/metrics-collector.yaml`.
 4. The release workflow and a real image push have never run; a local multi-arch push needs QEMU in Colima.

@@ -7,7 +7,8 @@ Shared Python package containing common utilities used across TinyOlly component
 - **storage_sqlite.py**: SQLite storage layer (default) with ZSTD compression and msgpack serialization
   - Handles traces, spans, logs, and metrics storage
   - Implements TTL-based automatic cleanup
-  - WAL mode for concurrent read/write performance
+  - WAL mode for concurrent read/write performance, with a small pool of long-lived connections per process
+  - Service map and catalog responses are cached in process memory, not in the database
   - Provides async/await interface via `aiosqlite`
 
 ## Installation
