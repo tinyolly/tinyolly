@@ -1,10 +1,35 @@
 # What's next
 
-Written 2026-11-29. The older plans were removed; `git log --diff-filter=D --stat -- plans/` finds them.
+Written 2026-12-05. Full plan: `../../tinyolly-plan.md` (outside the repo: decisions in §0, bugs in §3, order in §8).
+Older plans were removed; `git log --diff-filter=D --stat -- plans/` finds them.
 
-## Just finished
-PromQL subset, query box, query API and dashboards (see `docs/promql.md`, `dashboards/`). Collector at 0.166.0.
-Imported dashboards live in memory on purpose. Metrics have their own share of the size cap.
+## Where things stand
+Cleanup phases 1-4 are done. Nothing is pushed or merged to `main`; stay on branches until fully tested.
+
+| Repo (in `/Volumes/Code`) | Branch | HEAD |
+|---|---|---|
+| tinyolly | `cleanup/phase2` | 9ce067a |
+| agentgateway-demo | `cleanup/tinyolly-renames` | 8dccfed |
+| istio-ambient-demo (moved 2026-12-05, old copy kept) | `cleanup/tinyolly-renames` | 275fb74 |
+
+2026-12-05: stack started on kind from fresh builds, all pods ready, UI answered 200. Browser checks: reported as
+seeming to work; the service filter, metric dropdowns and template apply (403) checks were not confirmed one by one.
+
+`istio-ambient-demo/docs/DELEGATION.md` still points to old `/Volumes/external/code/` paths.
+
+## Cleanup phases (on hold)
+5. SQLite: plan #7 and #9 look covered by 4bf0a85. Left: PASSIVE WAL checkpoint, long-lived connections, cache out of
+   the kv table, `max_page_count` headroom, `_cache_set_json` lock, multi-process test.
+6. Demo-visible bugs and dead code.
+7. Consolidate and optimize.
+8. Document the code and docs.
+9. agentgateway add-on as that repo's front door; remove its hard-coded LAN IP.
+10. Industry catch-up (plan §7, ranked).
+
+## Known filter limits
+- Traces and Logs filter only the latest 1000 entries; Spans also filters in the API (latest 3000).
+- Inferred (dashed) map nodes send no spans, so their filtered lists are empty.
+- A filtered trace row keeps the whole trace's time and span count.
 
 ## Check first
 1. `./scripts/test-all.sh --stack` has not run since the retention and collector changes (~8 min; applies every preset
@@ -15,6 +40,7 @@ Imported dashboards live in memory on purpose. Metrics have their own share of t
    add cleanup duration logging if it recurs.
 3. `agentgateway-demo/manifests/telemetry/metrics-collector.yaml` has collector 0.166.0 but not the agentgateway
    dashboard changes made in `agentgateway-demo/tinyolly/manifests/metrics-collector.yaml`.
+4. The release workflow and a real image push have never run; a local multi-arch push needs QEMU in Colima.
 
 ## Open, not started
 - **Trace waterfall accuracy:** fixtures; BigInt span timestamps; nest spans by parent; show spans beyond the first
