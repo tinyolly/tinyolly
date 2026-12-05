@@ -21,7 +21,16 @@ MAX_DB_SIZE_MB = int(os.getenv("MAX_DB_SIZE_MB", "256"))
 # Share of the size cap reserved for metric samples, so high-volume spans cannot evict metric history.
 METRICS_SIZE_SHARE = float(os.getenv("METRICS_SIZE_SHARE", "0.25"))
 SQLITE_PAGE_SIZE = 4096
-MAX_PAGE_COUNT = max((MAX_DB_SIZE_MB * 1024 * 1024) // SQLITE_PAGE_SIZE, 1)
+# Hard ceiling 10% above the cap: trimming starts at 90% of the cap but only runs once a minute, so a burst
+# needs room above it instead of failing with SQLITE_FULL.
+MAX_PAGE_COUNT = max(int(MAX_DB_SIZE_MB * 1024 * 1024 * 1.1) // SQLITE_PAGE_SIZE, 1)
+# Idle connections kept open per process, and the size the WAL file is cut back to after a checkpoint.
+POOL_SIZE = 4
+WAL_SIZE_LIMIT_BYTES = 64 * 1024 * 1024
+# Free pages returned to the file system per cleanup cycle (8 MB). New data reuses free pages anyway.
+VACUUM_PAGES_PER_CLEANUP = 2000
+# Write transactions held longer than this are logged: they starve the other process.
+SLOW_WRITE_SECONDS = 2.0
 
 zstd_compressor = zstd.ZstdCompressor(level=3)
 zstd_decompressor = zstd.ZstdDecompressor()

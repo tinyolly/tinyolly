@@ -14,7 +14,7 @@ def test_health_check_answers_while_another_process_is_writing(tmp_path):
         assert await storage.is_connected()
         writer = sqlite3.connect(path, isolation_level=None)
         writer.execute("BEGIN IMMEDIATE")
-        writer.execute("INSERT INTO kv (key, value, expires_at) VALUES ('k', 'v', 0)")
+        writer.execute("INSERT INTO span_index (span_id, ts, expires_at) VALUES ('k', 0, 0)")
         try:
             started = time.monotonic()
             assert await storage.is_connected()

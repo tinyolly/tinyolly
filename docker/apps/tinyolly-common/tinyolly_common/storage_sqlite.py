@@ -12,7 +12,7 @@ import json
 import sqlite3
 import time
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import aiosqlite
 import msgpack
@@ -23,9 +23,13 @@ from .storage_common import (
     MAX_METRIC_CARDINALITY,
     MAX_PAGE_COUNT,
     METRICS_SIZE_SHARE,
+    POOL_SIZE,
+    SLOW_WRITE_SECONDS,
     SQLITE_DB_PATH,
     SQLITE_PAGE_SIZE,
     TTL_SECONDS,
+    VACUUM_PAGES_PER_CLEANUP,
+    WAL_SIZE_LIMIT_BYTES,
     logger,
     zstd_compressor,
     zstd_decompressor,
@@ -35,6 +39,22 @@ from .storage_logs import LogsMixin
 from .storage_metrics import MetricsMixin
 from .storage_services import ServicesMixin
 from .storage_spans import SpansMixin
+
+
+class _PooledConnection:
+    """An aiosqlite connection whose close() returns it to the storage's pool."""
+
+    def __init__(self, raw: aiosqlite.Connection, release):
+        self.raw = raw
+        self._release = release
+
+    def __getattr__(self, name):
+        return getattr(self.raw, name)
+
+    async def close(self) -> None:
+        release, self._release = self._release, None
+        if release:
+            await release(self.raw)
 
 
 class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMixin):
@@ -59,6 +79,10 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
         self._initialized = False
         self._init_lock = asyncio.Lock()
         self._write_lock = asyncio.Lock()
+        self._idle: List[aiosqlite.Connection] = []
+        self._closed = False
+        # Response cache (service graph, catalog) and view reset times: per process, so reads never write the DB.
+        self._cache: Dict[str, Tuple[float, bytes]] = {}
         self._cleanup_task: Optional[asyncio.Task] = None
 
     async def get_client(self):
@@ -66,7 +90,12 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
         return None
 
     async def _connect(self, init: bool = False) -> aiosqlite.Connection:
-        conn = await aiosqlite.connect(self.db_path, isolation_level=None)
+        if not init and self._idle:
+            return _PooledConnection(self._idle.pop(), self._release)
+        pending = aiosqlite.connect(self.db_path, isolation_level=None)
+        # Pooled connections stay open, so their worker threads must not keep the process alive.
+        getattr(pending, "_thread", pending).daemon = True
+        conn = await pending
         try:
             conn.row_factory = aiosqlite.Row
             # busy_timeout FIRST: the UI and the OTLP receiver are separate processes opening the same file, and
@@ -82,12 +111,30 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
                 await conn.execute("PRAGMA journal_mode=WAL")
             await conn.execute("PRAGMA synchronous=NORMAL")
             await conn.execute("PRAGMA temp_store=MEMORY")
-            await conn.execute("PRAGMA cache_size=-64000")
+            await conn.execute("PRAGMA cache_size=-16000")
+            await conn.execute(f"PRAGMA journal_size_limit={WAL_SIZE_LIMIT_BYTES}")
             await conn.execute(f"PRAGMA max_page_count={MAX_PAGE_COUNT}")
         except BaseException:
             await conn.close()
             raise
-        return conn
+        return conn if init else _PooledConnection(conn, self._release)
+
+    async def _release(self, conn: aiosqlite.Connection) -> None:
+        try:
+            # Unconditional: after a cancellation, BEGIN may still be queued, so in_transaction can't be trusted yet.
+            await conn.rollback()
+        except Exception:
+            await conn.close()
+            return
+        if self._closed or len(self._idle) >= POOL_SIZE:
+            await conn.close()
+        else:
+            self._idle.append(conn)
+
+    async def _run_pragma(self, conn: aiosqlite.Connection, sql: str) -> None:
+        """Run a pragma to completion: an unfinished statement on a long-lived connection keeps its lock."""
+        async with conn.execute(sql) as cur:
+            await cur.fetchall()
 
     async def _migrate_auto_vacuum(self, conn: aiosqlite.Connection) -> None:
         """Convert a database created without auto_vacuum (older TinyOlly versions) to INCREMENTAL.
@@ -220,11 +267,7 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
                         data BLOB NOT NULL
                     );
 
-                    CREATE TABLE IF NOT EXISTS kv (
-                        key TEXT PRIMARY KEY,
-                        value BLOB NOT NULL,
-                        expires_at REAL NOT NULL
-                    );
+                    DROP TABLE IF EXISTS kv;
 
                     CREATE TABLE IF NOT EXISTS cardinality_meta (
                         key TEXT PRIMARY KEY,
@@ -347,6 +390,7 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
 
         for attempt in range(3):
             async with self._write_lock:
+                started = time.monotonic()
                 conn = await self._connect()
                 try:
                     for table in (
@@ -364,7 +408,6 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
                         "metrics_attributes",
                         "metrics_meta",
                         "metrics_names",
-                        "kv",
                     ):
                         await conn.execute(f"DELETE FROM {table} WHERE expires_at <= ?", (now,))
                     await self._delete_orphans(conn)
@@ -372,9 +415,11 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
 
                     # Trim oldest data when DB approaches size limit
                     await self._enforce_size_bounds(conn)
-                    await conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-                    await conn.execute("PRAGMA incremental_vacuum(100)")
+                    # PASSIVE never waits for readers or blocks writers; TRUNCATE held the write lock while it did.
+                    await self._run_pragma(conn, "PRAGMA wal_checkpoint(PASSIVE)")
+                    await self._run_pragma(conn, f"PRAGMA incremental_vacuum({VACUUM_PAGES_PER_CLEANUP})")
                     await conn.commit()
+                    self._log_slow_write("cleanup", started)
                     return
                 except (aiosqlite.OperationalError, sqlite3.OperationalError) as e:
                     if not self._is_db_locked_error(e) or attempt == 2:
@@ -420,23 +465,31 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
             conn = await self._connect()
             try:
                 await conn.execute("BEGIN IMMEDIATE")
+                started = time.monotonic()
                 for table in ("trace_logs", "logs", "events", "trace_spans", "spans", "span_index", "trace_index", "traces",
                               "metrics_exemplars", "metrics_series", "metrics_resources", "metrics_attributes",
-                              "metrics_meta", "metrics_names", "kv", "cardinality_meta"):
+                              "metrics_meta", "metrics_names", "cardinality_meta"):
                     cur = await conn.execute(f"DELETE FROM {table}")
                     removed[table] = max(cur.rowcount or 0, 0)
                 await conn.commit()
-                await conn.execute("PRAGMA incremental_vacuum")
+                self._log_slow_write("reset", started)
             except Exception:
                 await conn.rollback()
                 raise
             finally:
                 await conn.close()
+        self._cache.clear()
         self.get_metric_names.cache_clear()
         return removed
 
+    @staticmethod
+    def _log_slow_write(what: str, started: float) -> None:
+        elapsed = time.monotonic() - started
+        if elapsed >= SLOW_WRITE_SECONDS:
+            logger.warning(f"SQLite {what} took {elapsed:.1f}s")
+
     async def close(self) -> None:
-        """Stop the background cleanup task (call on application shutdown)."""
+        """Stop the background cleanup task and close pooled connections (call on application shutdown)."""
         task = self._cleanup_task
         self._cleanup_task = None
         if task and not task.done():
@@ -445,6 +498,9 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
                 await task
             except asyncio.CancelledError:
                 pass
+        self._closed = True
+        while self._idle:
+            await self._idle.pop().close()
 
     async def _get_db_size(self, conn: aiosqlite.Connection) -> int:
         """Bytes of live data: pages in use, excluding free pages left behind by deletes.
@@ -514,7 +570,6 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
             ("trace_index", "ts"),
             ("logs", "ts"),
             ("trace_logs", "ts"),
-            ("kv", "expires_at"),
         ]
         # Last resort, when everything else is empty and the database is still too large.
         last_resort = metric_plan + [

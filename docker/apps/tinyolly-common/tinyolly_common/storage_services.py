@@ -1,11 +1,9 @@
 """Response cache helpers, service graph, service catalog and stats."""
 
 
-import asyncio
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
-import aiosqlite
 import orjson
 
 from .graph_infer import candidate_ips, infer_blocked, infer_external_enabled, infer_peer, is_agent_span, resolve_ips
@@ -30,69 +28,35 @@ class ServicesMixin:
     """Response cache helpers, service graph, service catalog and stats."""
 
     async def _cache_get_json(self, key: str) -> Optional[Dict[str, Any]]:
-        await self._ensure_initialized()
-        conn = await self._connect()
-        try:
-            now = time.time()
-            async with conn.execute(
-                "SELECT value FROM kv WHERE key=? AND expires_at > ?",
-                (key, now),
-            ) as cur:
-                row = await cur.fetchone()
-            if not row:
-                return None
-            return orjson.loads(row[0])
-        except Exception:
+        entry = self._cache.get(key)
+        if not entry:
             return None
-        finally:
-            await conn.close()
+        if entry[0] <= time.time():
+            del self._cache[key]
+            return None
+        return orjson.loads(entry[1])
 
     async def _cache_set_json(self, key: str, value: Dict[str, Any], ttl_seconds: int) -> None:
-        await self._ensure_initialized()
-        async with self._write_lock:
-            for attempt in range(3):
-                conn = await self._connect()
-                try:
-                    expires_at = time.time() + ttl_seconds
-                    await conn.execute(
-                        "INSERT OR REPLACE INTO kv(key, value, expires_at) VALUES (?, ?, ?)",
-                        (key, orjson.dumps(value), expires_at),
-                    )
-                    await conn.commit()
-                    return
-                except aiosqlite.OperationalError as e:
-                    if not self._is_db_locked_error(e) or attempt == 2:
-                        logger.warning(f"SQLite cache write skipped for key={key}: {e}")
-                        return
-                    await asyncio.sleep(0.1 * (attempt + 1))
-                finally:
-                    await conn.close()
+        now = time.time()
+        for stale in [k for k, (expires_at, _) in self._cache.items() if expires_at <= now]:
+            del self._cache[stale]
+        # stored serialized, so callers can't mutate a cached value
+        self._cache[key] = (now + ttl_seconds, orjson.dumps(value))
 
     async def _cache_set_json_safe(self, key: str, value: Dict[str, Any], ttl_seconds: int) -> None:
         try:
             await self._cache_set_json(key, value, ttl_seconds)
         except Exception as e:
-            logger.warning(f"SQLite cache write failed for key={key}: {e}")
+            logger.warning(f"Cache write failed for key={key}: {e}")
 
     async def _cache_delete(self, key: str) -> None:
-        await self._ensure_initialized()
-        async with self._write_lock:
-            conn = await self._connect()
-            try:
-                await conn.execute("DELETE FROM kv WHERE key = ?", (key,))
-                await conn.commit()
-            finally:
-                await conn.close()
+        self._cache.pop(key, None)
 
     async def _cache_delete_like(self, pattern: str) -> None:
-        await self._ensure_initialized()
-        async with self._write_lock:
-            conn = await self._connect()
-            try:
-                await conn.execute("DELETE FROM kv WHERE key LIKE ?", (pattern,))
-                await conn.commit()
-            finally:
-                await conn.close()
+        """Delete keys matching a "prefix%" pattern."""
+        prefix = pattern.rstrip("%")
+        for key in [k for k in self._cache if k.startswith(prefix)]:
+            del self._cache[key]
 
     def _service_cache_key(self, view: str) -> str:
         return f"service_view_cache_v1:{view}"
