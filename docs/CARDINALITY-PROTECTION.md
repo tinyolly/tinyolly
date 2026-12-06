@@ -22,7 +22,7 @@ TinyOlly includes built-in protection against metric cardinality explosion with 
 |----------|---------|-------------|
 | `MAX_METRIC_CARDINALITY` | 1000 | Maximum unique metric names |
 | `MAX_SERIES_PER_METRIC` | 2000 | Maximum series (distinct resource and attribute combinations) per metric. New series beyond it are dropped; existing ones keep updating |
-| `SQLITE_TTL_SECONDS` | 1800 | Data retention in seconds (alias: `REDIS_TTL`) |
+| `SQLITE_TTL_SECONDS` | 1800 | Data retention in seconds |
 
 ### Kubernetes Deployment
 

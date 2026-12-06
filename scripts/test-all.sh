@@ -27,6 +27,7 @@ run "teardown.sh stays a dry run without a terminal" bash -c "scripts/teardown.s
 run "doc images (clickable, small previews)" python3 scripts/make-doc-images.py --check
 run "frontend JS (node --test)" bash -c 'node --test docker/apps/tinyolly-ui/tests-js/*.test.mjs'
 run "ruff (lint)"               bash -c 'R="$0/.venv-tests/ruff"; [ -x "$R/bin/ruff" ] || { "$1" -m venv "$R" && "$R/bin/pip" install -q ruff==0.17.4; } && "$R/bin/ruff" check docker/apps/' "$ROOT" "$PY"
+run "embedded OpAMP default config is current" cmp docker/otelcol-configs/config.yaml docker/apps/tinyolly-opamp-server/default-config.yaml
 run "opamp-server (Go)"         scripts/test-go.sh
 run "collector configs"         scripts/test-collector-configs.sh
 run "kubectl-context guard"     scripts/test-kubectx-guard.sh

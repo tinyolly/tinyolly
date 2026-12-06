@@ -4,7 +4,7 @@
 import { renderSpans, renderTraces, renderLogs, renderMetrics, renderServiceMap, renderStats } from './render.js';
 import { renderServiceCatalog } from './serviceCatalog.js';
 import { renderErrorState, renderLoadingState } from './utils.js';
-import { filterTinyOllyData, filterTinyOllyTrace, filterTinyOllyMetric, filterTinyOllyMetricSeries } from './filter.js';
+import { filterTinyOllyData, filterTinyOllyTrace, filterTinyOllyMetric } from './filter.js';
 import { loadOpampStatus, initCollector } from './collector.js';
 import { postureSummary } from './serviceMapUtils.js';
 

@@ -59,11 +59,6 @@ export function formatDuration(ms) {
     return `${(ms / 1000).toFixed(2)}s`;
 }
 
-/** Generates stable ID for log entries combining timestamp and message prefix */
-export function getLogStableId(log) {
-    return `${log.timestamp}-${log.message}`.substring(0, 50);
-}
-
 /** Copies text to clipboard and displays temporary feedback message */
 export function copyToClipboard(text, feedbackElement) {
     navigator.clipboard.writeText(text).then(() => {
@@ -343,40 +338,6 @@ export function attachHoverEffects(elements, hoverColor = 'var(--bg-hover)') {
 }
 
 
-/** Filters table rows by search term across specified CSS selectors or entire row content */
-export function filterTableRows(rows, searchTerm, selectors, displayStyle = 'flex') {
-    const term = searchTerm.toLowerCase().trim();
-
-    rows.forEach(row => {
-        if (!term) {
-            row.style.display = displayStyle;
-            row.classList.remove('hidden');
-            return;
-        }
-
-        let matches = false;
-
-        // If selector is '*', search entire row text content
-        if (selectors.length === 1 && selectors[0] === '*') {
-            matches = row.textContent.toLowerCase().includes(term);
-        } else {
-            // Otherwise, search specific selectors
-            matches = selectors.some(selector => {
-                const element = row.querySelector(selector);
-                return element && element.textContent.toLowerCase().includes(term);
-            });
-        }
-
-        if (matches) {
-            row.style.display = displayStyle;
-            row.classList.remove('hidden');
-        } else {
-            row.style.display = 'none';
-            row.classList.add('hidden');
-        }
-    });
-}
-
 /** Returns color from predefined palette by index (cycles through 10 colors) */
 export function getColorForIndex(idx) {
     const colors = [
@@ -593,17 +554,6 @@ export function closeAllExpandedItems(config) {
 export function formatCount(count) {
     if (count === null || count === undefined) return '-';
     return count.toLocaleString();
-}
-
-/** Renders limit/pagination note */
-export function renderLimitNote(current, total, customMessage) {
-    if (customMessage) {
-        return `<div style="padding: 10px; text-align: center; color: var(--text-muted); font-size: 12px;">${customMessage}</div>`;
-    }
-    if (current === total) {
-        return '';
-    }
-    return `<div style="padding: 10px; text-align: center; color: var(--text-muted); font-size: 12px;">Showing ${current} of ${total} items</div>`;
 }
 
 /** Preserves and restores search filter value during re-renders */

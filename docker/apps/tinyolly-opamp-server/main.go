@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -553,52 +554,11 @@ func (s *OpAMPServer) handleHealth(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{"status": "healthy"})
 }
 
-const defaultConfig = `receivers:
-  otlp:
-    protocols:
-      grpc:
-        endpoint: 0.0.0.0:4317
-      http:
-        endpoint: 0.0.0.0:4318
-
-extensions:
-  opamp:
-    server:
-      ws:
-        endpoint: ws://tinyolly-opamp-server:4320/v1/opamp
-
-processors:
-  batch:
-    timeout: 1s
-    send_batch_size: 1024
-
-exporters:
-  debug:
-    verbosity: detailed
-
-  otlp:
-    endpoint: "tinyolly-otlp-receiver:4343"
-    tls:
-      insecure: true
-
-service:
-  extensions: [opamp]
-  pipelines:
-    traces:
-      receivers: [otlp]
-      processors: [batch]
-      exporters: [debug, otlp]
-
-    metrics:
-      receivers: [otlp]
-      processors: [batch]
-      exporters: [debug, otlp]
-
-    logs:
-      receivers: [otlp]
-      processors: [batch]
-      exporters: [debug, otlp]
-`
+// defaultConfig is shown when no config file is mounted. It is a copy of docker/otelcol-configs/config.yaml,
+// refreshed by scripts/sync-k8s-configs.sh (embed cannot reach outside this directory).
+//
+//go:embed default-config.yaml
+var defaultConfig string
 
 // parseOTLPEndpoint turns OTEL_EXPORTER_OTLP_ENDPOINT into the host:port the exporter wants and whether the
 // connection is plaintext. Accepts "http://host:4318", "https://host:4318" and a bare "host:4318" (plaintext).

@@ -62,13 +62,6 @@ function updateHideTinyOllyButton() {
 }
 
 /**
- * Check if TinyOlly telemetry should be hidden
- */
-export function shouldHideTinyOlly() {
-    return hideTinyOlly;
-}
-
-/**
  * Filter function to exclude tinyolly-ui service
  */
 export function filterTinyOllyData(item) {
@@ -133,16 +126,4 @@ export function filterTinyOllyMetric(metric) {
     }
 
     return true;
-}
-
-/**
- * Filter metric series - exclude series from tinyolly-ui
- */
-export function filterTinyOllyMetricSeries(series) {
-    if (!hideTinyOlly) return series;
-
-    return series.filter(s => {
-        const serviceName = s.resources && s.resources['service.name'];
-        return serviceName !== 'tinyolly-ui';
-    });
 }

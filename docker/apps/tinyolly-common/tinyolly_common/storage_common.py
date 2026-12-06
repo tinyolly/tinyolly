@@ -10,7 +10,7 @@ logger = logging.getLogger("tinyolly_common.storage_sqlite")
 logger = logging.getLogger(__name__)
 
 SQLITE_DB_PATH = os.getenv("SQLITE_DB_PATH", "/data/tinyolly.db")
-TTL_SECONDS = int(os.getenv("SQLITE_TTL_SECONDS", os.getenv("REDIS_TTL", "1800")))
+TTL_SECONDS = int(os.getenv("SQLITE_TTL_SECONDS", "1800"))
 MAX_METRIC_CARDINALITY = int(os.getenv("MAX_METRIC_CARDINALITY", "1000"))
 # Distinct resource + attribute combinations stored per metric name.
 MAX_SERIES_PER_METRIC = int(os.getenv("MAX_SERIES_PER_METRIC", "2000"))

@@ -7,8 +7,6 @@ The class is assembled from mixins: spans, logs, metrics and services/graph live
 
 
 import asyncio
-import base64
-import json
 import sqlite3
 import time
 from pathlib import Path
@@ -87,10 +85,6 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
         self._cache: Dict[str, Tuple[float, bytes]] = {}
         self._cleanup_task: Optional[asyncio.Task] = None
 
-    async def get_client(self):
-        """Compatibility method with Redis storage."""
-        return None
-
     async def _connect(self, init: bool = False) -> aiosqlite.Connection:
         if not init and self._idle:
             return _PooledConnection(self._idle.pop(), self._release)
@@ -168,12 +162,7 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
                 await self._migrate_auto_vacuum(conn)
                 await conn.executescript(
                     """
-                    CREATE TABLE IF NOT EXISTS traces (
-                        trace_id TEXT PRIMARY KEY,
-                        ts REAL NOT NULL,
-                        expires_at REAL NOT NULL,
-                        data BLOB NOT NULL
-                    );
+                    DROP TABLE IF EXISTS traces;   -- never written since spans became the source
 
                     CREATE TABLE IF NOT EXISTS spans (
                         span_id TEXT PRIMARY KEY,
@@ -346,13 +335,6 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
             return {}
 
         try:
-            if isinstance(data, str) and data.startswith("ZLIB_B64:"):
-                import zlib
-
-                compressed = base64.b64decode(data[9:])
-                decompressed = zlib.decompress(compressed)
-                return json.loads(decompressed)
-
             if isinstance(data, (bytes, bytearray)) and data.startswith(b"ZSTD:"):
                 decompressed = zstd_decompressor.decompress(data[5:])
                 return msgpack.unpackb(decompressed)
@@ -412,7 +394,6 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
                         "spans",
                         "span_index",
                         "trace_index",
-                        "traces",
                         "metrics_exemplars",
                         "metrics_series",
                         "metrics_series_keys",
@@ -478,7 +459,7 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
             try:
                 await conn.execute("BEGIN IMMEDIATE")
                 started = time.monotonic()
-                for table in ("trace_logs", "logs", "events", "trace_spans", "spans", "span_index", "trace_index", "traces",
+                for table in ("trace_logs", "logs", "events", "trace_spans", "spans", "span_index", "trace_index",
                               "metrics_exemplars", "metrics_series", "metrics_series_keys", "metrics_resources", "metrics_attributes",
                               "metrics_meta", "metrics_names", "cardinality_meta"):
                     cur = await conn.execute(f"DELETE FROM {table}")
@@ -578,7 +559,6 @@ class StorageSQLite(SpansMixin, LogsMixin, MetricsMixin, ServicesMixin, EventsMi
             ("spans", "start_time"),
             ("span_index", "ts"),
             ("trace_spans", "start_time"),
-            ("traces", "ts"),
             ("trace_index", "ts"),
             ("logs", "ts"),
             ("trace_logs", "ts"),

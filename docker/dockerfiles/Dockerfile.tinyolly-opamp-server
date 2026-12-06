@@ -11,7 +11,7 @@ RUN apk add --no-cache git
 COPY apps/tinyolly-opamp-server/go.mod apps/tinyolly-opamp-server/go.sum ./
 
 # Copy source code
-COPY apps/tinyolly-opamp-server/*.go ./
+COPY apps/tinyolly-opamp-server/*.go apps/tinyolly-opamp-server/default-config.yaml ./
 
 # Download dependencies (verified against go.sum)
 RUN go mod download

@@ -157,30 +157,6 @@
         color: var(--primary);
     }
 
-    .tab-stat {
-        background: var(--bg-card);
-        border: 1px solid var(--border-color);
-        border-radius: 8px;
-        padding: 8px 12px;
-        margin-bottom: 12px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        font-size: 12px;
-        box-shadow: var(--shadow);
-    }
-
-    .tab-stat-label {
-        color: var(--text-muted);
-        font-weight: 500;
-    }
-
-    .tab-stat-value {
-        color: var(--primary);
-        font-weight: 700;
-        font-size: 14px;
-    }
-
     .tabs {
         display: flex;
         gap: 4px;
@@ -333,13 +309,6 @@
         border-bottom: none;
     }
 
-    .trace-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 6px;
-    }
-
     .trace-name {
         font-weight: 600;
         color: var(--text-main);
@@ -351,13 +320,6 @@
         font-weight: 600;
         font-size: 13px;
         font-family: 'JetBrains Mono', monospace;
-    }
-
-    .trace-meta {
-        display: flex;
-        gap: 16px;
-        font-size: 12px;
-        color: var(--text-muted);
     }
 
     .trace-id {
@@ -388,55 +350,7 @@
         margin-bottom: 16px;
     }
 
-    .back-button,
-    .view-json-button {
-        background: var(--bg-secondary);
-        border: 1px solid var(--border-color);
-        color: var(--text-main);
-        padding: 6px 12px;
-        border-radius: 4px;
-        cursor: pointer;
-        font-size: 12px;
-        font-weight: 500;
-        transition: all 0.2s;
-    }
-
-    .back-button:hover,
-    .view-json-button:hover {
-        background: var(--bg-hover);
-        border-color: var(--primary);
-        color: var(--primary);
-    }
-
     /* Shared action button container */
-    .action-bar {
-        background: var(--bg-card);
-        border: 1px solid var(--border-color);
-        border-radius: 8px;
-        padding: 12px;
-        margin-bottom: 16px;
-        display: flex;
-        gap: 8px;
-        align-items: center;
-    }
-
-    .json-view {
-        background: var(--bg-hover);
-        border: 1px solid var(--border-color);
-        border-radius: 8px;
-        padding: 16px;
-        margin: 16px 0;
-        overflow: auto;
-        max-height: 500px;
-    }
-
-    .json-view pre {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 11px;
-        color: var(--text-main);
-        white-space: pre-wrap;
-        word-wrap: break-word;
-    }
 
     .waterfall {
         margin-top: 20px;
@@ -556,66 +470,6 @@
         background: var(--bg-hover);
         border: 1px solid var(--border-color);
         border-radius: 8px;
-    }
-
-    .span-json-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 12px;
-        padding-bottom: 12px;
-        border-bottom: 1px solid var(--border-color);
-    }
-
-    .span-json-title {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--text-main);
-    }
-
-    .span-json-actions {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-    }
-
-    .span-json-btn {
-        background: var(--border-color);
-        border: none;
-        padding: 4px 10px;
-        border-radius: 4px;
-        font-size: 11px;
-        cursor: pointer;
-        color: var(--text-muted);
-        transition: all 0.2s;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-    }
-
-    .span-json-btn:hover {
-        background: var(--text-muted);
-        color: white;
-    }
-
-    .span-json-btn .btn-icon {
-        font-size: 10px;
-    }
-
-    .span-json-close {
-        background: var(--border-color);
-        border: none;
-        padding: 4px 10px;
-        border-radius: 4px;
-        font-size: 11px;
-        cursor: pointer;
-        color: var(--text-muted);
-        transition: all 0.2s;
-    }
-
-    .span-json-close:hover {
-        background: var(--text-muted);
-        color: white;
     }
 
     .span-bar.selected {
@@ -836,19 +690,6 @@
         display: block;
     }
 
-    .log-item {
-        padding: 10px 16px;
-        border-bottom: 1px solid var(--border-color);
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 11px;
-        display: flex;
-        align-items: flex-start;
-    }
-
-    .log-item:last-child {
-        border-bottom: none;
-    }
-
     .log-timestamp {
         color: var(--text-muted);
     }
@@ -899,73 +740,11 @@
         text-decoration: underline;
     }
 
-    .log-trace-id {
-        font-family: 'JetBrains Mono', monospace;
-        font-weight: 600;
-    }
-
-    .log-service {
-        display: inline-block;
-        padding: 2px 8px;
-        background: var(--info-bg);
-        border-radius: 4px;
-        color: var(--info-text);
-        font-size: 10px;
-        font-weight: 600;
-    }
-
-    .log-message {
-        color: var(--text-main);
-        margin-left: 12px;
-        flex: 1;
-        word-break: break-all;
-    }
-
-    .log-json-toggle {
-        color: var(--primary);
-        cursor: pointer;
-        font-size: 10px;
-        margin-left: 8px;
-        text-decoration: none;
-        opacity: 0.8;
-    }
-
-    .log-json-toggle:hover {
-        opacity: 1;
-        text-decoration: underline;
-    }
-
     /* Metrics View */
     .metric-table {
         border: 1px solid var(--border);
         border-radius: 8px;
         overflow: hidden;
-    }
-
-    .metrics-table-header {
-        display: grid;
-        grid-template-columns: 2fr 120px 150px 40px;
-        gap: 15px;
-        padding: 10px 15px;
-        background: var(--bg-card);
-        border: 1px solid var(--border-color);
-        border-radius: 8px;
-        margin-bottom: 12px;
-        font-weight: 600;
-        font-size: 12px;
-        color: var(--text-muted);
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
-    .metric-header-cell {
-        cursor: pointer;
-        user-select: none;
-        transition: color 0.2s;
-    }
-
-    .metric-header-cell:hover {
-        color: var(--primary);
     }
 
     .metric-row {
@@ -994,110 +773,6 @@
         background: var(--bg-hover);
     }
 
-    .metric-cell {
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .metric-col-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        font-weight: 600;
-        color: var(--text-main);
-        font-size: 14px;
-    }
-
-    .metric-col-type {
-        text-align: left;
-    }
-
-    .metric-col-value {
-        font-family: 'JetBrains Mono', monospace;
-        color: var(--primary);
-        font-weight: 600;
-        font-size: 14px;
-        text-align: right;
-    }
-
-    .metric-type-badge {
-        display: inline-block;
-        padding: 4px 8px;
-        border-radius: 4px;
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
-    .metric-type-counter {
-        background: #dbeafe;
-        color: #1e40af;
-    }
-
-    [data-theme="dark"] .metric-type-counter {
-        background: #1e3a8a;
-        color: #93c5fd;
-    }
-
-    .metric-type-gauge {
-        background: #dcfce7;
-        color: #166534;
-    }
-
-    [data-theme="dark"] .metric-type-gauge {
-        background: #14532d;
-        color: #86efac;
-    }
-
-    .metric-type-histogram {
-        background: #fef3c7;
-        color: #92400e;
-    }
-
-    [data-theme="dark"] .metric-type-histogram {
-        background: #78350f;
-        color: #fde047;
-    }
-
-    .metric-row-name {
-        font-weight: 600;
-        color: var(--text-main);
-        font-size: 14px;
-    }
-
-    .metric-row-value {
-        font-family: monospace;
-        color: var(--primary);
-        font-weight: 600;
-        font-size: 14px;
-    }
-
-    .metric-row-time {
-        color: var(--text-muted);
-        font-size: 12px;
-    }
-
-    .metric-expand-icon {
-        color: var(--text-muted);
-        font-size: 18px;
-        transition: transform 0.2s;
-    }
-
-    .metric-row.expanded .metric-expand-icon {
-        transform: rotate(90deg);
-    }
-
-    .metric-chart-container {
-        display: none;
-        padding: 20px;
-        background: var(--bg-secondary);
-        border-top: 1px solid var(--border);
-    }
-
-    .metric-row.expanded .metric-chart-container {
-        display: block;
-    }
-
     .metric-name {
         font-weight: 600;
         color: var(--text-main);
@@ -1106,88 +781,6 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-    }
-
-    .metric-chart {
-        width: 100%;
-        height: 100%;
-    }
-
-    .metric-value {
-        font-size: 24px;
-        color: var(--primary);
-        font-weight: 700;
-        text-align: center;
-        padding: 16px 0;
-    }
-
-    .histogram-info {
-        margin-top: 16px;
-        padding-top: 16px;
-        border-top: 1px solid var(--border-color);
-    }
-
-    .histogram-stats {
-        display: flex;
-        justify-content: space-between;
-        font-size: 11px;
-        color: var(--text-muted);
-        margin-bottom: 12px;
-    }
-
-    .histogram-stat {
-        flex: 1;
-        text-align: center;
-    }
-
-    .histogram-stat-label {
-        color: var(--text-muted);
-        margin-right: 6px;
-    }
-
-    .histogram-stat-value {
-        font-weight: 600;
-        color: var(--text-main);
-        font-family: 'JetBrains Mono', monospace;
-    }
-
-    .histogram-bucket-chart {
-        width: 100%;
-        height: 100px;
-        margin-top: 12px;
-    }
-
-    .refresh-button {
-        position: fixed;
-        bottom: 30px;
-        right: 30px;
-        width: 50px;
-        height: 50px;
-        border-radius: 50%;
-        background: var(--primary);
-        border: none;
-        color: white;
-        font-size: 24px;
-        cursor: pointer;
-        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
-        transition: all 0.2s;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 100;
-    }
-
-    .refresh-button:hover {
-        background: var(--primary-hover);
-        transform: scale(1.1) rotate(180deg);
-    }
-
-    .refresh-button:active {
-        transform: scale(0.95);
-    }
-
-    .refresh-button.refreshing {
-        animation: spin 1s linear;
     }
 
     @keyframes spin {
@@ -1402,18 +995,6 @@
         color: var(--primary);
     }
 
-    .text-success {
-        color: var(--success-text);
-    }
-
-    .text-danger {
-        color: #ef4444;
-    }
-
-    .text-warning {
-        color: #f59e0b;
-    }
-
     .font-bold {
         font-weight: 700;
     }
@@ -1428,14 +1009,6 @@
 
     .cursor-pointer {
         cursor: pointer;
-    }
-
-    .gap-10 {
-        gap: 10px;
-    }
-
-    .gap-15 {
-        gap: 15px;
     }
 
     /* Specific Component Styles (from inline) */
@@ -1463,10 +1036,6 @@
         color: var(--primary);
         cursor: pointer;
         text-decoration: underline;
-    }
-
-    .bg-hover-on-hover:hover {
-        background: var(--bg-hover);
     }
 
     /* Explore box and time series chart */

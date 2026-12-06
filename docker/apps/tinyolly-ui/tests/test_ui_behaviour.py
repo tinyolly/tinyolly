@@ -1,12 +1,10 @@
-"""Low-cardinality metric labels, websocket broadcast, admin stats."""
-import asyncio
+"""Low-cardinality metric labels, admin stats."""
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.core.middleware import setup_middleware
-from app.managers.websocket import ConnectionManager
 
 
 class _M:
@@ -59,25 +57,6 @@ def test_cross_site_posts_are_refused_but_scripts_and_same_origin_pass(app_clien
     assert c.get("/api/traces/x", headers={"origin": "https://evil.example"}).status_code == 200
     r = c.get("/api/traces/x", headers={"origin": "https://evil.example"})
     assert "access-control-allow-origin" not in r.headers           # no CORS: other sites cannot read responses
-
-
-# ---- websocket manager ----------------------------------------------------------------------------------
-class _WS:
-    def __init__(self, mgr=None, drop=None):
-        self.mgr, self.drop = mgr, drop
-
-    async def send_json(self, m):
-        if self.mgr and self.drop:      # another task connects/disconnects while we are mid-broadcast
-            self.mgr.active_connections.add(object())
-            self.mgr.active_connections.discard(self.drop)
-
-
-def test_broadcast_survives_set_mutation_during_iteration():
-    mgr = ConnectionManager()
-    a, b = _WS(), _WS()
-    a.mgr, a.drop = mgr, b
-    mgr.active_connections.update({a, b})
-    asyncio.run(mgr.broadcast({"x": 1}))        # used to raise "Set changed size during iteration"
 
 
 # ---- admin hooks ----------------------------------------------------------------------------------------

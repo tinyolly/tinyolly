@@ -2,7 +2,7 @@
  * Logs Module - Handles log list, filtering, and detail views
  */
 import { matchesSearch } from './serviceQuery.js';
-import { formatTraceId, copyToClipboard, downloadJson, formatTimestamp, renderJsonDetailView, getSeverityColor, renderActionButton, renderEmptyState, filterTableRows, copyJsonWithFeedback, downloadTelemetryJson, closeAllExpandedItems, renderTableHeader, renderLimitNote, preserveSearchFilter, setupCopyableIds , escapeHtml } from './utils.js';
+import { formatTraceId, copyToClipboard, downloadJson, formatTimestamp, renderJsonDetailView, getSeverityColor, renderActionButton, renderEmptyState, copyJsonWithFeedback, downloadTelemetryJson, closeAllExpandedItems, renderTableHeader, preserveSearchFilter, setupCopyableIds , escapeHtml } from './utils.js';
 
 const MAX_LOGS_IN_MEMORY = 1000; // Prevent unbounded memory growth
 let currentLogs = [];

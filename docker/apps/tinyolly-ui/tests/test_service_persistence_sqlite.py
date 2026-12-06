@@ -28,7 +28,6 @@ async def _expire_all_telemetry(storage: StorageSQLite) -> None:
     await storage._ensure_initialized()
     conn = await storage._connect()
     try:
-        await conn.execute("UPDATE traces SET expires_at = 0")
         await conn.execute("UPDATE trace_index SET expires_at = 0")
         await conn.execute("UPDATE spans SET expires_at = 0")
         await conn.execute("UPDATE span_index SET expires_at = 0")

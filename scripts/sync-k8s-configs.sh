@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Regenerate the Kubernetes ConfigMaps from the single source of truth in docker/otelcol-configs/.
 #   docker/otelcol-configs/config.yaml        -> k8s/otelcol-configs/config.yaml          (ConfigMap otel-collector-config)
+#                                             -> docker/apps/tinyolly-opamp-server/default-config.yaml (embedded)
 #   docker/otelcol-configs/templates/*.yaml   -> k8s*/otelcol-configs/templates/templates.yaml (ConfigMap otelcol-templates)
 # Run after editing any collector config/preset. Check for drift with `git diff --exit-code k8s misc/k8s-core-only` after running it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+cp docker/otelcol-configs/config.yaml docker/apps/tinyolly-opamp-server/default-config.yaml
 python3 - <<'PY'
 import glob, os
 

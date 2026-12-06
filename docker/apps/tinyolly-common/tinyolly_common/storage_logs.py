@@ -65,9 +65,6 @@ class LogsMixin:
         if logs:
             await self.store_logs(logs)
 
-    async def store_log(self, log: Dict[str, Any]) -> None:
-        await self.store_logs([log])
-
     async def store_logs(self, logs: List[Dict[str, Any]]) -> None:
         await self._retry_locked(lambda: self._store_logs_once(logs))
 

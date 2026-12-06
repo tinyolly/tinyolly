@@ -68,7 +68,6 @@ async def test_db_size_excludes_free_pages(tmp_path):
         await conn.execute("DELETE FROM span_index")
         await conn.execute("DELETE FROM trace_spans")
         await conn.execute("DELETE FROM trace_index")
-        await conn.execute("DELETE FROM traces")
         await conn.commit()
         after = await s._get_db_size(conn)
     finally:

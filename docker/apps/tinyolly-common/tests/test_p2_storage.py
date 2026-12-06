@@ -71,17 +71,6 @@ async def test_span_details_batch_keeps_order_and_skips_missing(storage):
 
 
 @pytest.mark.asyncio
-async def test_traces_table_no_longer_written(storage):
-    await storage.store_traces(_otlp(TID, SID))
-    conn = await storage._connect()
-    try:
-        async with conn.execute("SELECT COUNT(*) FROM traces") as cur:
-            assert (await cur.fetchone())[0] == 0
-    finally:
-        await conn.close()
-
-
-@pytest.mark.asyncio
 async def test_metric_cardinality_is_enforced_and_counted(storage):
     storage.max_cardinality = 3
     now = time.time()
@@ -167,5 +156,5 @@ async def test_exponential_histogram_is_stored_and_readable(storage):
         {"name": "exp.h2", "exponentialHistogram": {"aggregationTemporality": 2, "dataPoints": [
             {"timeUnixNano": "1700000000000000000", "count": "3", "sum": 9.0, "scale": 2, "positive": {"offset": 0, "bucketCounts": ["1", "2"]}}]}}]}]}]}
     await storage.store_metrics(otlp)
-    data = await storage.get_metric_data("exp.h2", 0, 2e9)
+    data = [p for s in await storage.get_metric_series("exp.h2", None, None, 0, 2e9) for p in s["datapoints"]]
     assert data and data[0]["histogram"]["count"] == 3

@@ -1,4 +1,4 @@
-import { escapeHtml } from './utils.js';
+import { escapeHtml, debounce } from './utils.js';
 
 /**
  * Collector Module - Manages OTel Collector configuration via OpAMP
@@ -59,26 +59,6 @@ export async function initCollector() {
 }
 
 /**
- * Fetch the actual running config from the collector via OpAMP
- * This is stored separately from the editor content for diff comparison
- */
-async function fetchRunningConfig() {
-    try {
-        const response = await fetch('/api/opamp/config');
-        if (response.ok) {
-            const data = await response.json();
-            if (data.config) {
-                currentConfig = data.config;
-                runningConfigLoaded = true;
-                console.log('Fetched running config from collector');
-            }
-        }
-    } catch (error) {
-        console.error('Error fetching running config:', error);
-    }
-}
-
-/**
  * Load templates from API and render template cards
  */
 async function loadTemplates() {
@@ -134,21 +114,6 @@ function handleEditorKeydown(e) {
         this.value = this.value.substring(0, start) + '  ' + this.value.substring(end);
         this.selectionStart = this.selectionEnd = start + 2;
     }
-}
-
-/**
- * Debounce helper function
- */
-function debounce(func, wait) {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-    };
 }
 
 /**

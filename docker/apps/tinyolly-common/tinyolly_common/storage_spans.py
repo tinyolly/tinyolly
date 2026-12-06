@@ -64,9 +64,6 @@ class SpansMixin:
         if spans:
             await self.store_spans(spans)
 
-    async def store_span(self, span: Dict[str, Any]) -> None:
-        await self.store_spans([span])
-
     async def store_spans(self, spans: List[Dict[str, Any]]) -> None:
         await self._retry_locked(lambda: self._store_spans_once(spans))
 
@@ -119,8 +116,6 @@ class SpansMixin:
                         """,
                         (trace_id, now, expires_at),
                     )
-                    # (the legacy `traces` table duplicated every span blob and was never read; no longer written)
-
                 await conn.commit()
             except Exception:
                 await conn.rollback()
@@ -222,27 +217,6 @@ class SpansMixin:
                     spans_by_trace.setdefault(trace_id, []).append(span)
 
             return spans_by_trace
-        finally:
-            await conn.close()
-
-    async def get_span_details(self, span_id: str) -> Optional[Dict[str, Any]]:
-        await self._ensure_initialized()
-        now = time.time()
-        conn = await self._connect()
-        try:
-            async with conn.execute(
-                "SELECT data FROM spans WHERE span_id = ? AND expires_at > ?",
-                (span_id, now),
-            ) as cur:
-                row = await cur.fetchone()
-
-            if not row:
-                return None
-
-            return self._span_to_details(span_id, self._decompress_if_needed(row[0]))
-        except Exception as e:
-            logger.error(f"Error getting span details: {e}", exc_info=True)
-            return None
         finally:
             await conn.close()
 

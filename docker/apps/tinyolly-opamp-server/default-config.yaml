@@ -1,0 +1,98 @@
+# Default TinyOlly OTel Collector Config
+# This is the default configuration used when no agents are connected. It includes OTLP receivers,
+# the OpAMP extension, the baseline processors (memory_limiter -> resourcedetection -> batch), a spanmetrics
+# connector, and exports to the debug (basic) and TinyOlly OTLP exporters.
+# NOTE: the supervisor MERGES remote config into this file by pipeline name; presets override 'traces',
+# 'metrics' and 'logs' (see docs/collector-presets.md).
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+extensions:
+  opamp:
+    server:
+      ws:
+        endpoint: ws://tinyolly-opamp-server:4320/v1/opamp
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 75
+    spike_limit_percentage: 20
+  resourcedetection:
+    detectors: [env, system]
+    timeout: 2s
+    override: false
+
+connectors:
+  spanmetrics:
+    histogram:
+      explicit:
+        buckets: [1ms, 4ms, 10ms, 20ms, 50ms, 100ms, 200ms, 500ms, 1s, 2s, 5s]
+    dimensions:
+      - name: http.method
+      - name: http.status_code
+      # current semconv names (old ones kept for older instrumentation)
+      - name: http.request.method
+      - name: http.response.status_code
+    dimensions_cache_size: 1000
+    aggregation_temporality: "AGGREGATION_TEMPORALITY_CUMULATIVE"
+    metrics_flush_interval: 15s
+    metrics_expiration: 5m
+
+exporters:
+  debug:
+    verbosity: basic   # was 'detailed'; set to detailed to debug a pipeline
+  
+  otlp:
+    endpoint: "tinyolly-otlp-receiver:4343"
+    tls:
+      insecure: true
+    # Batching lives in the exporter's queue (the batch processor is deprecated and leaves the collector in v0.177.0).
+    # Same settings as the old processor: flush after 1s or 1024 items. The queue is counted in items, so a few large
+    # requests cannot fill it the way they would with the default request-based size.
+    sending_queue:
+      enabled: true
+      sizer: items
+      queue_size: 100000
+      batch:
+        enabled: true
+        sizer: items
+        flush_timeout: 1s
+        min_size: 1024
+
+service:
+  extensions: [opamp]
+  # The collector's own metrics (otelcol_*), sent straight to TinyOlly so they arrive even when a pipeline is broken.
+  # They feed the built-in "OTel Collector" dashboard.
+  telemetry:
+    metrics:
+      level: normal
+      readers:
+        - periodic:
+            interval: 10000
+            exporter:
+              otlp:
+                protocol: grpc
+                endpoint: http://tinyolly-otlp-receiver:4343
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resourcedetection]
+      exporters: [debug, otlp, spanmetrics]
+    
+    metrics:
+      receivers: [otlp, spanmetrics]
+      processors: [memory_limiter, resourcedetection]
+      exporters: [debug, otlp]
+    
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, resourcedetection]
+      exporters: [debug, otlp]
+

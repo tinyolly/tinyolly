@@ -3,14 +3,13 @@
  */
 console.log("Metrics Module Loaded - Version 2 (Redesigned Table)");
 import { themeColor, loadChartJs, renderActionButton, copyToClipboard, downloadJson, renderEmptyState, getColorForIndex, createModal, closeModal, formatCount, escapeHtml } from './utils.js';
+import { matchesSearch, parseServiceQuery, serviceQuery } from './serviceQuery.js';
 
 // State management
 const MAX_METRICS_IN_MEMORY = 1000; // Prevent unbounded memory growth
 let allMetrics = [];
-let activeResourceFilters = {}; // {key: value}
 let activeAttributeFilters = {}; // {key: value} - for metric attribute filtering
 let expandedMetric = null;
-let allResourceKeys = new Set(); // All unique resource keys across metrics
 let showOnlyRED = false;
 
 // Type badge colors
@@ -64,13 +63,7 @@ export async function renderMetrics(metricsData) {
         expandedMetric = null;
     }
 
-    // Extract all unique resource keys (for backward compatibility)
-    extractResourceKeys();
-
-    // Metric labels filter section removed - too slow, will be reworked in the future
-
-    // Filter metrics based on active attribute filters and RED filter
-    let filteredMetrics = filterMetricsByAttributes(allMetrics);
+    let filteredMetrics = allMetrics;
 
     // Apply RED filter if enabled
     if (showOnlyRED) {
@@ -128,6 +121,7 @@ export async function renderMetrics(metricsData) {
     const headerHtml = `
         <div class="data-table-header">
             <div style="flex: 0 0 250px;">Name</div>
+            <div style="flex: 0 0 170px;">Service</div>
             <div style="flex: 1; min-width: 150px;">Description</div>
             <div style="flex: 0 0 60px;">Unit</div>
             <div style="flex: 0 0 80px;">Type</div>
@@ -156,29 +150,11 @@ export async function renderMetrics(metricsData) {
     }
 }
 
-function extractResourceKeys() {
-    allResourceKeys.clear();
-    // We'll populate this when fetching full metric data
-    // For now, common keys
-    allResourceKeys.add('service.name');
-    allResourceKeys.add('host.name');
-    allResourceKeys.add('deployment.environment');
-}
-
-function filterMetricsByAttributes(metrics) {
-    if (Object.keys(activeAttributeFilters).length === 0) {
-        return metrics;
-    }
-
-    // Filtering by attributes happens when fetching series data
-    // For now, return all metrics (they'll be filtered when expanded)
-    return metrics;
-}
-
 /**
  * Clear the metrics search filter and show all metrics
  */
 export function clearMetricSearch() {
+    window.closeAllMetrics();
     const searchInput = document.getElementById('metric-search');
     if (searchInput) {
         searchInput.value = '';
@@ -187,6 +163,7 @@ export function clearMetricSearch() {
     const metricRows = document.querySelectorAll('#metrics-container .metric-row');
     metricRows.forEach(row => {
         row.style.display = 'block';
+        showServices(row, null);
     });
 }
 
@@ -200,21 +177,23 @@ export function filterMetrics() {
     const searchInput = document.getElementById('metric-search');
     if (!searchInput) return;
 
-    const searchTerm = searchInput.value.toLowerCase().trim();
+    const searchTerm = searchInput.value.trim();
     const metricRows = document.querySelectorAll('#metrics-container .metric-row');
 
     metricRows.forEach(row => {
         if (!searchTerm) {
             row.style.display = 'block';
+            showServices(row, null);
             return;
         }
 
-        // Search in metric name, description, type, and services
-        const metricName = row.dataset.metricName || '';
-        const header = row.querySelector('.metric-header');
-        const rowText = header ? header.textContent.toLowerCase() : '';
+        showServices(row, parseServiceQuery(searchTerm));
 
-        const matches = metricName.toLowerCase().includes(searchTerm) || rowText.includes(searchTerm);
+        // "service:<name>" matches the metric's services; other text searches the name and row
+        const header = row.querySelector('.metric-header');
+        const services = JSON.parse(row.dataset.services || '[]');
+        const rowText = `${row.dataset.metricName || ''} ${header ? header.textContent : ''} ${services.join(' ')}`;
+        const matches = matchesSearch(searchTerm, rowText, services);
         row.style.display = matches ? 'block' : 'none';
     });
 }
@@ -224,10 +203,20 @@ function isPrometheusHistogramMetric(metricName) {
     return metricName.endsWith('_bucket') || metricName.endsWith('_count') || metricName.endsWith('_sum');
 }
 
+/** Fill a row's Service cell: the services that send the metric, the searched one first. */
+function showServices(row, searched) {
+    const services = JSON.parse(row.dataset.services || '[]');
+    const ordered = services.includes(searched) ? [searched, ...services.filter(s => s !== searched)] : services;
+    const cell = row.querySelector('.metric-services');
+    cell.textContent = ordered.length > 1 ? `${ordered[0]} +${ordered.length - 1}` : ordered[0] || '-';
+    cell.title = ordered.join(', ');
+}
+
 function createMetricRow(metric) {
     const rowDiv = document.createElement('div');
     rowDiv.className = 'metric-row';
     rowDiv.dataset.metricName = metric.name;
+    rowDiv.dataset.services = JSON.stringify(metric.services || []);
 
     const type = metric.type ? metric.type.toLowerCase() : 'unknown';
     const typeBadge = TYPE_BADGES[type] || TYPE_BADGES.gauge;
@@ -241,6 +230,7 @@ function createMetricRow(metric) {
             <div style="flex: 0 0 250px;">
                 <div class="metric-name text-truncate" title="${escapeHtml(metric.name)}">${escapeHtml(metric.name)}</div>
             </div>
+            <div class="metric-services text-truncate" style="flex: 0 0 170px; font-size: 11px;"></div>
             <div class="text-truncate text-muted" style="flex: 1; min-width: 150px; font-size: 10px;" title="${escapeHtml(metric.description || '')}">
                 ${escapeHtml(metric.description || '-')}
             </div>
@@ -265,6 +255,8 @@ function createMetricRow(metric) {
         <div class="metric-detail-container" style="display: none; background: var(--bg-card); border-bottom: 1px solid var(--border-color); padding: 16px;">
         </div>
     `;
+
+    showServices(rowDiv, searchedService());
 
     // Attach click handlers (listeners, not inline onclick: metric names are untrusted)
     rowDiv.querySelector('.metric-resources-link').addEventListener('click', (e) => {
@@ -295,9 +287,11 @@ function createMetricRow(metric) {
             expandedMetric = metric.name;
 
             // Load metric detail
-            if (!detailContainer.dataset.loaded) {
+            const service = searchedService() || '';
+            if (!detailContainer.dataset.loaded || detailContainer.dataset.service !== service) {
                 await renderMetricDetail(metric, detailContainer);
                 detailContainer.dataset.loaded = 'true';
+                detailContainer.dataset.service = service;
             }
         }
     };
@@ -310,18 +304,26 @@ function createMetricRow(metric) {
     return rowDiv;
 }
 
+/** The service named by a "service:<name>" metric search, or null. */
+function searchedService() {
+    const input = document.getElementById('metric-search');
+    return input ? parseServiceQuery(input.value.trim()) : null;
+}
+
+/** API URL of a metric's series, limited to the searched service (only /metrics/query takes filters). */
+function metricUrl(name) {
+    const service = searchedService();
+    if (!service) return `/api/metrics/${encodeURIComponent(name)}`;
+    const params = new URLSearchParams({ name, 'resource.service.name': service });
+    return `/api/metrics/query?${params}`;
+}
+
 async function renderMetricDetail(metric, container) {
     try {
         container.innerHTML = '<div style="text-align: center; padding: 20px;">Loading...</div>';
 
         // Fetch full metric data (attribute filters disabled for now)
-        const params = new URLSearchParams();
-        // DISABLED: Attribute filters - will be reworked in the future
-        // for (const [key, value] of Object.entries(activeAttributeFilters)) {
-        //     params.append(`attribute.${key}`, value);
-        // }
-
-        const response = await fetch(`/api/metrics/${encodeURIComponent(metric.name)}?${params.toString()}`);
+        const response = await fetch(metricUrl(metric.name));
         const data = await response.json();
 
         // Build action buttons
@@ -995,59 +997,6 @@ function renderSummaryChart(metric, data, canvas, chartId) {
     });
 }
 
-function showExemplarModal(exemplar) {
-    const contentHtml = `
-        <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
-            <div><strong>Trace ID:</strong> <code style="background: var(--bg-hover); padding: 2px 6px; border-radius: 3px;">${escapeHtml(exemplar.traceId)}</code></div>
-            <div><strong>Span ID:</strong> <code style="background: var(--bg-hover); padding: 2px 6px; border-radius: 3px;">${escapeHtml(exemplar.spanId)}</code></div>
-            <div><strong>Timestamp:</strong> ${new Date(exemplar.x).toLocaleString()}</div>
-            <div><strong>Value:</strong> ${exemplar.y.toFixed(2)}</div>
-        </div>
-    `;
-
-    const buttons = [
-        {
-            id: 'view-trace-btn',
-            label: 'Trace',
-            style: 'primary',
-            handler: (modal) => {
-                closeModal(modal);
-                viewTraceFromExemplar(exemplar.traceId);
-            }
-        },
-        {
-            id: 'copy-trace-btn',
-            label: 'Copy Trace ID',
-            style: 'secondary',
-            handler: () => {
-                copyToClipboard(exemplar.traceId);
-            }
-        },
-        {
-            id: 'close-modal-btn',
-            label: 'Close',
-            style: 'secondary',
-            handler: (modal) => closeModal(modal)
-        }
-    ];
-
-    createModal('Exemplar Details', contentHtml, buttons);
-}
-
-function viewTraceFromExemplar(traceId) {
-    // Switch to traces tab and show trace detail
-    import('./tabs.js').then(module => {
-        module.switchTab('traces');
-    });
-
-    // Load and show trace
-    setTimeout(() => {
-        import('./traces.js').then(module => {
-            module.showTraceDetail(traceId);
-        });
-    }, 100);
-}
-
 function calculatePercentilesFromBuckets(buckets, percentiles = [50, 75, 90, 95, 99]) {
     if (!buckets || buckets.length === 0) {
         return {};
@@ -1198,7 +1147,7 @@ window.applyAttributeFilter = async (chartId, key, value) => {
 async function reRenderChartWithFilters(metric, chartId, filters) {
     try {
         // Fetch full metric data
-        const response = await fetch(`/api/metrics/${encodeURIComponent(metric.name)}`);
+        const response = await fetch(metricUrl(metric.name));
         const data = await response.json();
 
         if (!data.series || data.series.length === 0) return;
@@ -1240,13 +1189,15 @@ export function isMetricChartOpen() {
 
 // === Global Correlation Functions ===
 
-window.viewMetricsForService = (serviceName, startTime, endTime) => {
-    if (!serviceName) return;
+function searchForService(serviceName) {
+    window.closeAllMetrics();
+    const input = document.getElementById('metric-search');
+    if (input) input.value = serviceQuery(serviceName);
+}
 
-    // Set resource filter for service.name
-    activeResourceFilters = {
-        'service.name': serviceName
-    };
+window.viewMetricsForService = (serviceName) => {
+    if (!serviceName) return;
+    searchForService(serviceName);
 
     // Switch to metrics tab
     import('./tabs.js').then(module => {
@@ -1257,11 +1208,12 @@ window.viewMetricsForService = (serviceName, startTime, endTime) => {
     setTimeout(async () => {
         const api = await import('./api.js');
         await api.loadMetrics();
+        filterMetrics();
 
         // After metrics are loaded, find and expand the first duration metric
         setTimeout(() => {
             // Look for traces.span.duration or similar duration metric
-            const metricRows = document.querySelectorAll('.metric-row');
+            const metricRows = [...document.querySelectorAll('.metric-row')].filter(row => row.style.display !== 'none');
             let targetRow = null;
 
             for (const row of metricRows) {
@@ -1290,25 +1242,10 @@ window.viewMetricsForService = (serviceName, startTime, endTime) => {
     }, 100);
 };
 
-window.viewMetricsForTrace = (traceId) => {
-    // This function can be called from trace exemplars
-    // For now, just switch to metrics tab
-    import('./tabs.js').then(module => {
-        module.switchTab('metrics');
-    });
-
-    setTimeout(() => {
-        import('./api.js').then(module => module.loadMetrics());
-    }, 100);
-};
-
 window.viewMetricsWithFilters = (filters) => {
     if (!filters) return;
-
-    // Set resource filters
-    if (filters.resource) {
-        activeResourceFilters = { ...filters.resource };
-    }
+    const service = filters.resource && filters.resource['service.name'];
+    if (service) searchForService(service);
 
     // Store attribute filters for use when metric is expanded
     if (filters.attributes) {
@@ -1326,20 +1263,6 @@ window.viewMetricsWithFilters = (filters) => {
     setTimeout(() => {
         import('./api.js').then(module => module.loadMetrics());
     }, 100);
-};
-
-window.viewTraceFromExemplar = (traceId) => {
-    // Switch to traces tab and show trace detail
-    import('./tabs.js').then(module => {
-        module.switchTab('traces');
-    });
-
-    // Load and show trace
-    setTimeout(() => {
-        import('./traces.js').then(module => {
-            module.showTraceDetail(traceId);
-        });
-    }, 200);
 };
 
 window.toggleREDMetricsFilter = () => {

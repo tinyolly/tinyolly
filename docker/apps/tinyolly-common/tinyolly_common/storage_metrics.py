@@ -157,27 +157,6 @@ class MetricsMixin:
 
         return datapoints
 
-    async def store_metric_datapoint(
-        self,
-        name: str,
-        metric_type: str,
-        unit: str,
-        description: str,
-        temporality: Optional[str],
-        resource: Dict[str, Any],
-        attributes: Dict[str, Any],
-        value: Any,
-        timestamp: float,
-        histogram: Optional[Dict[str, Any]] = None,
-        summary: Optional[Dict[str, Any]] = None,
-        exemplars: Optional[List[Dict[str, Any]]] = None,
-    ) -> None:
-        await self._write_datapoints([{
-            "name": name, "type": metric_type, "unit": unit, "description": description,
-            "temporality": temporality, "resource": resource, "attributes": attributes, "value": value,
-            "timestamp": timestamp, "histogram": histogram, "summary": summary, "exemplars": exemplars,
-        }])
-
     async def _write_datapoints(self, datapoints: List[Dict[str, Any]]) -> None:
         await self._retry_locked(lambda: self._write_datapoints_once(datapoints))
 
@@ -314,9 +293,6 @@ class MetricsMixin:
                 """,
                 (name, resource_hash, attr_hash, float(ex.get("timestamp", timestamp)), expires_at, self._compress_for_storage(ex)),
             )
-
-    async def store_metric(self, metric: Dict[str, Any]) -> None:
-        await self.store_metrics([metric])
 
     async def store_metrics(self, metrics: Any) -> None:
         if not metrics:
@@ -555,10 +531,3 @@ class MetricsMixin:
             }
         finally:
             await conn.close()
-
-    async def get_metric_data(self, name: str, start_time: float, end_time: float) -> List[Dict[str, Any]]:
-        series = await self.get_metric_series(name, None, None, start_time, end_time)
-        data: List[Dict[str, Any]] = []
-        for s in series:
-            data.extend(s.get("datapoints", []))
-        return data
