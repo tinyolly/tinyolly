@@ -4,10 +4,10 @@ Written 2026-12-05. Full plan: `../../tinyolly-plan.md` (outside the repo: decis
 Older plans were removed; `git log --diff-filter=D --stat -- plans/` finds them.
 
 ## Where things stand
-Cleanup phases 1-6 are done. Phases 1-5 are on `main`; phase 6 is on `cleanup/phase6` until merged.
+Cleanup phases 1-6 are done and on `main`.
 `agentgateway-demo` and `istio-ambient-demo` have the TinyOlly script renames on their `main`.
 
-2026-12-05: `./scripts/test-all.sh --stack` passed (88/88 stack checks) on `cleanup/phase6`.
+2026-12-05: `./scripts/test-all.sh --stack` passed (88/88 stack checks) with the phase 6 changes.
 
 Phase 6: demo-visible bugs (plan §3 #15-24), per-metric series cap (`MAX_SERIES_PER_METRIC`, 2000), dead code,
 metrics filtered by service with a Service column.
