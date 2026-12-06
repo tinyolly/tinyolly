@@ -24,8 +24,7 @@ kubectl get pods
 ## Rebuild from your checkout
 
 ```bash
-./build/local/build-core-kind.sh                                     # core images
-kubectl rollout restart deploy/tinyolly-ui deploy/tinyolly-otlp-receiver
+./build/local/build-core-kind.sh                                     # core images; restarts running pods
 ./k8s/05-rebuild-mcp.sh                                       # MCP server (also after editing docs/)
 ./k8s/02-deploy-sre.sh --build                               # AI SRE Agent
 ```

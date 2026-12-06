@@ -177,7 +177,7 @@ This project uses its own Colima VM, `colima-tinyolly`. Every script pins `DOCKE
 Per-service actions in the APM Service Catalog are a popover menu on the service name. To get back the old row of buttons, set `ACTIONS_STYLE = 'buttons'` at the top of `docker/apps/tinyolly-ui/static/serviceCatalog.js` and rebuild the UI:
 
 ```bash
-build/local/build-core-kind.sh && kubectl rollout restart deploy/tinyolly-ui
+build/local/build-core-kind.sh        # restarts running pods on the new images
 ```
 
 To remove the menu code, delete `SERVICE_ACTIONS`, `openServiceMenu`, `closeServiceMenu`, the `data-service-menu` click handler and the two `document.addEventListener` lines. The map and catalog cross-links are independent of this setting.

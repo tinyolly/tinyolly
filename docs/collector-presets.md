@@ -32,8 +32,8 @@ Pipelines are therefore merged *by name*: a preset that only added `traces/foo` 
 running alongside it (so, e.g., sampling would be bypassed). Every preset defines its main pipelines as `traces`, `metrics`
 and `logs`, and extra pipelines with suffixes (`traces/sampled`). Keep that convention when writing your own.
 
-Remote config is delivered at the agent's next OpAMP check-in, so a new preset can take ~10-30 s to become active
-(watch *effective config* on the Collector tab).
+Remote config is pushed to connected collectors as soon as you apply it; the collector then needs a few seconds to
+restart with it (watch *effective config* on the Collector tab).
 
 ## Stability notes (collector-contrib 0.166.0)
 

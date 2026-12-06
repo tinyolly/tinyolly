@@ -21,9 +21,12 @@ Click the **Chart** button to visualize metric data over time:
 
 [![Metrics Chart](images/metrics2.png)](images/metrics2.png)
 
+Search `service:<name>` to list one service's metrics and chart only its data. The **Metrics** action on a service (map, catalog, trace and span views) fills this in for you.
+
 ### Key Columns
 
 - **Name**: The full OTel metric name (e.g., `http.server.response.size`).
+- **Service**: The service sending the metric; `+N` means N more (hover to list them).
 - **Unit**: The unit of measurement (e.g., `By`, `ms`).
 - **Type**: The metric type (Histogram, Sum, Gauge, etc.).
 - **Resources**: Click to view the unique resource combinations associated with this metric.

@@ -19,7 +19,7 @@ Open [http://localhost:5005](http://localhost:5005).
   <a href="images/full/ui-logs.png"><img src="images/ui-logs.png" alt="Logs View" width="700"></a>
 </div>
 
-**Metrics:** every metric with charts and cardinality, plus a [PromQL query box](promql.md).
+**Metrics:** every metric with its sending service, charts and cardinality, plus a [PromQL query box](promql.md).
 
 <div align="center">
   <a href="images/full/ui-metrics.png"><img src="images/ui-metrics.png" alt="Metrics View" width="700"></a>

@@ -6,6 +6,8 @@ metadata:
     app: tinyolly-ui
 spec:
   replicas: 1
+  strategy:
+    type: Recreate   # the SQLite volume must never have two UI pods writing it during a redeploy
   selector:
     matchLabels:
       app: tinyolly-ui
